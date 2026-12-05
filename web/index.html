@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#112f50">
+<meta name="description" content="Vlašimský pohár 2017 – turnaj 4. tříd HC Rytíři Vlašim, 27.–28. 3. 2027. Program, výsledky, tabulka, obědy a ubytování.">
+<link rel="icon" href="loga/web/VLA.png">
+<title>Vlašimský pohár 2017 · Vlašim 27.–28. 3. 2027</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf3f7;color:#152e48;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:530px;margin:auto;background:#fff;min-height:100vh;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{position:relative;background:#112f50;color:#fff;padding:18px 20px;display:flex;align-items:center;gap:14px;border-bottom:5px solid #52afe3}
+.gear{position:absolute;top:8px;right:8px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#9fc9ea;border-radius:50%}
+.gear:hover,.gear:focus-visible{color:#fff;background:rgba(255,255,255,.12)}
+header .home{border:0;padding:0;background:none;cursor:pointer;border-radius:8px;flex:none;line-height:0}
+header .home:focus-visible{outline:3px solid #52afe3;outline-offset:2px}
+header img{width:57px;height:57px;object-fit:contain;border-radius:8px;background:#fff;padding:2px}
+header small{display:block;color:#cae8ff;font-size:12px;letter-spacing:.03em}
+header h1{font-size:24px;line-height:1.12;margin:3px 0}
+small{color:#557184}
+section{padding:16px 18px}
+h2{font-size:24px;letter-spacing:-.5px;margin:4px 0 12px}
+h3{margin:18px 0 4px;font-size:17px}
+table{width:100%;border-collapse:collapse;margin:8px 0 16px}
+td,th{padding:5px 2px;text-align:center;border-bottom:1px solid #dae3ea}
+th{font-size:12px;color:#567389;background:#eef5fa;font-weight:600}
+button{font:inherit;color:#143854;border:1px solid #c5d6e2;background:#fff;border-radius:9px;min-height:44px;padding:7px 12px;cursor:pointer}
+button.on{background:#114b83;color:#fff;border-color:#114b83}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:#fbfdff;border-top:1px solid #ccdce7;width:min(100%,530px);padding:4px 0 max(4px,env(safe-area-inset-bottom));z-index:5}
+#navs{display:flex;gap:2px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:0 4px;scroll-snap-type:x proximity}
+#navs::-webkit-scrollbar{display:none}
+.navarr{position:absolute;top:0;bottom:0;width:44px;border:0;display:flex;align-items:center;padding:0 0 env(safe-area-inset-bottom);z-index:2;cursor:pointer;transition:opacity .2s}
+.navarr::before{content:'';width:26px;height:26px;border-radius:50%;background:#114b83 no-repeat center/14px 14px;box-shadow:0 1px 4px rgba(17,75,131,.35)}
+.navarr.l{justify-content:flex-start;padding-left:4px}.navarr.r{justify-content:flex-end;padding-right:4px}
+.navarr.l::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15 4 7 12l8 8' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.navarr.r::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 4l8 8-8 8' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.navarr.l{left:0;background:linear-gradient(90deg,#fbfdff 60%,rgba(251,253,255,0))}
+.navarr.r{right:0;background:linear-gradient(270deg,#fbfdff 60%,rgba(251,253,255,0))}
+.navarr[hidden]{display:flex;opacity:0;pointer-events:none}
+#navs button{border:0;flex:0 0 auto;min-width:74px;font-size:14px;padding:9px 10px;line-height:1.15;white-space:nowrap;scroll-snap-align:center}
+.note{background:#edf5fb;padding:12px;border-radius:8px;margin:8px 0 14px}
+.warn{background:#fff7e0;border:1px solid #f0d58a}
+.toggle{display:flex;gap:6px;margin:6px 0 4px}
+.groupHead{margin:20px 0 2px}
+.groupHead small{display:block}
+.legend{display:block;margin:4px 0}
+.rowteam{display:inline-flex;align-items:center;gap:6px;text-align:left;line-height:1.15;vertical-align:middle}
+.rowteam img{width:24px;height:26px;object-fit:contain;flex:none}
+.rowteam .lbl>span{display:block;white-space:nowrap}
+.standings td:first-child,.standings th:first-child{width:1%;white-space:nowrap;padding-right:6px}
+.standings th:nth-child(2),.standings td:nth-child(2){text-align:left}
+.standings .rowteam{font-size:clamp(13px,3.6vw,15px)}
+.standings th.n,.standings td.n{padding-left:3px;padding-right:3px;min-width:1.7em;width:1%;text-align:center}
+.live,.live td{background:#dcf4e9}
+em.hraje{display:block;font:700 10px system-ui;color:#07543c;font-style:normal;letter-spacing:.02em}
+.matrixScroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.matrix th:first-child{text-align:left;width:1%}
+.matrix th img{width:26px;height:28px;object-fit:contain}
+.matrix td{padding:0;min-width:clamp(38px,10vw,48px)}
+.matrix td.diag{background:#edf5fa;color:#8aa2b4}
+.matrix td button{display:flex;flex-direction:column;justify-content:center;width:100%;min-height:calc(5em + 4px);border:0;border-radius:0;padding:0;font-size:clamp(10px,3vw,13px);font-weight:700;color:#164e82;background:transparent;white-space:nowrap}
+.matrix .rowteam{font-size:clamp(11px,3vw,13px)}
+.matrix .rowteam img{width:20px;height:22px}
+.now{border-left:4px solid #087858;background:#e6f6ee;padding:10px 12px;margin:8px 0 14px;border-radius:0 8px 8px 0}
+.now small{display:block}
+.now div{margin-top:4px}
+.slotTime{background:#145386;color:#fff;border-radius:6px;padding:7px 10px;margin:16px 0 5px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.slotTime.current{background:#0c3d66;border-left:5px solid #40c38b}
+.event{background:#145386;color:#fff;border-radius:6px;padding:7px 10px;margin:16px 0 5px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.event.current{background:#0c3d66;border-left:5px solid #40c38b}
+.now-block{scroll-margin-top:12px;margin:12px -8px;padding:2px 8px 8px;border-radius:10px;background:#eefaf4;box-shadow:0 0 0 2px #40c38b}
+.now-block .slotTime{margin-top:8px}
+.nyni{float:right;font-style:normal;font-size:11px;letter-spacing:.06em;background:#40c38b;color:#06311f;border-radius:5px;padding:2px 6px;margin-top:1px}
+.event .nyni{margin-left:8px}
+.fixture{border-left:3px solid #499aca;margin:6px 0;padding:6px 8px;cursor:pointer}
+.fixture.live{border-left-color:#087858;background:#f1faf5}
+.fixture .teams{display:flex;flex-direction:column;gap:3px;margin-top:3px}
+.fixture .side{display:flex;align-items:center;gap:8px;font-weight:650}
+.fixture .side img{width:26px;height:28px;object-fit:contain}
+.fixture .side .sc{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800;min-width:2ch;text-align:right}
+.fixture .side.win{color:#07543c}
+.halves{width:auto;min-width:190px;margin:8px 0}
+.halves th,.halves td{padding:3px 10px}
+.card{background:#f5f9fc;border:1px solid #d8e4ed;border-radius:12px;padding:12px 14px;margin:10px 0}
+.card.live{background:#dcf4e9;border-color:#a9dcc4}
+.meal{display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:650}
+.meal img{width:28px;height:30px;object-fit:contain}
+.meal .cnt{margin-left:auto;font-weight:500;font-size:14px;text-align:right;color:#33536b;white-space:nowrap}
+details{border-bottom:1px solid #dbe4eb}
+summary{cursor:pointer;font-weight:650;padding:12px 0}
+details dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0 0 10px}
+details dt{color:#567389}
+details dd{margin:0}
+details ul{padding-left:20px;margin:4px 0 10px}
+details p{margin:6px 0 10px}
+dialog{border:0;border-radius:14px;max-width:min(92vw,420px);padding:16px}
+dialog.wide{max-width:min(96vw,900px);width:96vw;padding:10px}
+dialog::backdrop{background:rgba(10,25,40,.45)}
+dialog h3{margin-top:0}
+.status{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#557184;padding:6px 18px;background:#f6f9fb;border-bottom:1px solid #e3ebf1}
+.status.off{background:#fdecea;color:#9a2a1c}
+footer{padding:18px;text-align:center;font-size:13px;color:#557184;border-top:1px solid #e3ebf1}
+#mapwrap iframe{display:block;width:100%;border:0;background:#e5e7eb}
+body.mapmode footer,body.mapmode #status,body.mapmode #panel{display:none}
+body.mapmode main{padding-bottom:0}
+footer a,footer button{color:#124f83;background:none;border:0;padding:4px 6px;min-height:auto;text-decoration:underline;font-size:13px}
+
+.maplink{display:inline-block;margin-top:6px;font-weight:600;color:#124f83}
+.links{display:flex;gap:18px;flex-wrap:wrap}
+.closed{background:#fff1e6;border:2px solid #e8833a;color:#7a3400;font-weight:700;border-radius:10px;padding:12px 14px;margin:14px 0 4px;line-height:1.4}
+.mcell{display:block;padding:2px 0;line-height:1.15;font-variant-numeric:tabular-nums}
+.mcell+.mcell{border-top:1px solid #d6e4eb}
+.mcell small{display:block;font-weight:500;font-size:.93em}
+.mtotal{display:block;margin-top:6px;font-size:clamp(10px,2.6vw,12px);font-weight:400;color:#496579;white-space:nowrap}
+.dayHead{margin:22px 0 4px;font-size:19px}
+.medal{font-size:20px;line-height:1}
+.teamlist{list-style:none;padding:0;margin:8px 0}
+.teamlist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e3ebf1;font-weight:650}
+.teamlist img{width:34px;height:36px;object-fit:contain}
+.teamlist .tbd{color:#7890a2;font-weight:500}
+.ok{color:#087858;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button class="home" data-page="prehled" data-home aria-label="Na úvod – Přehled" title="Na úvod"><img src="loga/web/VLA.png" alt="HC Rytíři Vlašim"></button>
+    <div><small>HC RYTÍŘI VLAŠIM · TURNAJ 4. TŘÍD</small><h1>Vlašimský pohár 2017</h1><div>Ročník 2017 a mladší · 27.–28.&nbsp;3.&nbsp;2027</div></div>
+    <a class="gear" href="admin.html" aria-label="Pořadatel – přihlášení" title="Pořadatel"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5a.5.5 0 0 0 .6.2l2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1a.5.5 0 0 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></a>
+  </header>
+  <div class="status" id="status" role="status"><span>Načítání…</span><span></span></div>
+  <section id="panel"><p>Načítání turnaje…</p></section>
+  <div id="mapwrap" hidden></div>
+  <footer><a href="soukromi.html">Ochrana údajů</a></footer>
+  <nav id="nav"><button class="navarr l" type="button" aria-label="Posunout záložky doleva" hidden></button><div id="navs"></div><button class="navarr r" type="button" aria-label="Posunout záložky doprava" hidden></button></nav>
+</main>
+<dialog id="dlg"><article></article><form method="dialog"><button>Zavřít</button></form></dialog>
+
+<script type="module">
+import { propozice } from './shared/propozice.js';
+import { periodPoints } from './shared/ranking.js';
+import { toHHMM, dayText } from './shared/schedule.js';
+import { czk, stayPriced } from './shared/orders.js';
+
+const TZ = 'Europe/Prague';
+const POLL_MS = 10000;
+const MIN_TEAMS = 6;
+const TABS = [['prehled', 'Přehled'], ['program', 'Program'], ['umisteni', 'Umístění'], ['rodice', 'Pro rodiče'], ['obedy', 'Obědy a ubytování'], ['propozice', 'Propozice'], ['mapa', 'Mapa klubů']];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let api = '';
+let M = null, etag = null, lastOk = null, failing = false;
+let page = location.hash.slice(1) || 'prehled';
+let view = 'krizova';
+
+// ---------- čas (Europe/Prague); ?cas=YYYY-MM-DDTHH:MM jen pro testování ----------
+const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function pragueNow() {
+  const test = new URLSearchParams(location.search).get('cas');
+  const m = test && /^(\d{4}-\d{2}-\d{2})T(\d{1,2}):(\d{2})$/.exec(test);
+  if (m) return { date: m[1], minute: Number(m[2]) * 60 + Number(m[3]) };
+  const p = Object.fromEntries(fmt.formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, minute: Number(p.hour) * 60 + Number(p.minute) };
+}
+function currentBlock() {
+  if (!M) return null;
+  const n = pragueNow();
+  return M.blocks.find((b) => b.day === n.date && b.from <= n.minute && n.minute < b.to) || null;
+}
+
+// ---------- týmy a zápasy ----------
+const team = (id) => M.teams.find((t) => t.id === id);
+const logo = (t) => (t ? `<img alt="" src="${esc(t.logo)}">` : '');
+const lines = (t) => `<span class="lbl">${t.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</span>`;
+const rowTeam = (id) => { const t = team(id); return `<span class="rowteam">${logo(t)}${lines(t)}</span>`; };
+const match = (id) => M.matches.find((m) => m.id === id);
+const blockOf = (m) => M.blocks.find((b) => b.id === m.blockId);
+const flip = (p) => ({ home: p.away, away: p.home, shootout: p.shootout === 'home' ? 'away' : p.shootout === 'away' ? 'home' : null });
+function totals(m, rev = false) {
+  const g = [0, 0], pt = [0, 0];
+  for (const raw of m.periods) { const p = rev ? flip(raw) : raw; const [a, b] = periodPoints(p); g[0] += p.home; g[1] += p.away; pt[0] += a; pt[1] += b; }
+  return { goals: g, pts: pt };
+}
+const isLive = (m) => { const b = currentBlock(); return Boolean(b && b.match === m.id && m.periods.length < 2); };
+const playing = (id) => M.matches.some((m) => isLive(m) && (m.home === id || m.away === id));
+function status(m) {
+  if (m.periods.length === 2) return 'Dohráno';
+  if (m.periods.length === 1) return isLive(m) ? '2. třetina se hraje' : 'Zapsána 1. třetina';
+  return isLive(m) ? 'Hraje se podle rozpisu' : 'Bez zapsaného výsledku';
+}
+const soMark = (p, side) => (p.shootout === side ? ' <small>(+1 nájezdy)</small>' : '');
+function periodTable(m, rev = false) {
+  return `<table class="halves"><thead><tr><th>Třetina</th><th>Skóre</th><th>Body</th></tr></thead><tbody>${[0, 1].map((i) => {
+    const raw = m.periods[i];
+    if (!raw) return `<tr><th>${i + 1}.</th><td>—</td><td>—</td></tr>`;
+    const p = rev ? flip(raw) : raw; const [a, b] = periodPoints(p);
+    return `<tr><th>${i + 1}.</th><td>${p.home}:${p.away}${p.shootout ? ' sn' : ''}</td><td>${a}:${b}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function openMatch(id, rev = false) {
+  const m = match(id), b = blockOf(m);
+  const [x, y] = rev ? [m.away, m.home] : [m.home, m.away];
+  const t = totals(m, rev);
+  $('dlg').querySelector('article').innerHTML = `<h3>${esc(team(x).name)} × ${esc(team(y).name)}</h3>
+    <p><small>${dayText(b.day, false)} · ${toHHMM(b.from)}–${toHHMM(b.to)}</small><br>${status(m)}</p>${periodTable(m, rev)}
+    ${m.periods.length ? `<p>Skóre celkem <b>${t.goals[0]}:${t.goals[1]}</b> · body <b>${t.pts[0]}:${t.pts[1]}</b></p>` : ''}
+    <p><small>Každá třetina je samostatný zápas: výhra 2 b., remíza 1 b.; při remíze rozhodnou nájezdy (sn) o bod navíc.</small></p>`;
+  $('dlg').showModal();
+}
+window.openMatch = openMatch;
+
+function banner() {
+  const b = currentBlock();
+  if (!b) return '';
+  const m = b.match != null ? match(b.match) : null;
+  return `<aside class="now"><strong>${m ? 'Právě na ledě' : esc(b.title)}</strong><small>${toHHMM(b.from)}–${toHHMM(b.to)} · podle programu</small>${m ? `<div>${esc(team(m.home).name)} × ${esc(team(m.away).name)}</div>` : ''}</aside>`;
+}
+
+// ---------- Přehled ----------
+function teamList() {
+  const placeholders = Math.max(0, MIN_TEAMS - M.teams.length);
+  return `<ul class="teamlist">${M.teams.map((t) => `<li>${logo(t)}<span>${esc(t.name)}</span></li>`).join('')}
+    ${Array.from({ length: placeholders }, () => `<li><img alt="" src="loga/web/TBD.png"><span class="tbd">Tým bude upřesněn</span></li>`).join('')}</ul>`;
+}
+function matrix() {
+  const ids = M.table.rows.map((r) => r.id).sort((a, b) => team(a).sort - team(b).sort);
+  const cell = (i, j) => {
+    if (i === j) return '<td class="diag">×</td>';
+    const m = M.matches.find((x) => (x.home === i && x.away === j) || (x.home === j && x.away === i));
+    if (!m) return '<td class="diag">·</td>';
+    const rev = m.away === i;
+    const res = !m.periods.length ? '—' : [0, 1].map((k) => {
+      const raw = m.periods[k];
+      if (!raw) return '<span class="mcell"><strong>—</strong><small>—</small></span>';
+      const p = rev ? flip(raw) : raw; const [a] = periodPoints(p);
+      return `<span class="mcell"><strong>${p.home}:${p.away}${p.shootout ? '*' : ''}</strong><small>${a} b.</small></span>`;
+    }).join('');
+    return `<td${isLive(m) ? ' class="live"' : ''}><button onclick="openMatch(${m.id},${rev})" aria-label="${esc(team(i).name)} proti ${esc(team(j).name)}">${res}${isLive(m) ? '<em class="hraje">HRAJE</em>' : ''}</button></td>`;
+  };
+  return `<small class="legend">Nahoře 1. třetina, pod čarou 2. třetina, pod skóre body. * = rozhodly nájezdy. První číslo patří týmu vlevo.</small>
+    <div class="matrixScroll"><table class="matrix"><tr><th>Tým</th>${ids.map((i) => `<th><span aria-label="${esc(team(i).name)}">${logo(team(i))}</span></th>`).join('')}</tr>
+    ${ids.map((i) => { const r = M.table.rows.find((x) => x.id === i); return `<tr><th scope="row">${rowTeam(i)}<small class="mtotal">${M.table.started ? `Skóre ${r.goalsFor}:${r.goalsAgainst} · Body <b>${r.points}</b>` : 'Skóre – · Body –'}</small></th>${ids.map((j) => cell(i, j)).join('')}</tr>`; }).join('')}
+    </table></div>`;
+}
+function standingsTable(final = false) {
+  const T = M.table, s = T.started;
+  const medal = (r) => (final && T.finished && r.rank <= 3 ? `<span class="medal">${['🥇', '🥈', '🥉'][r.rank - 1]}</span>` : `${r.rank}.`);
+  return `<div class="matrixScroll"><table class="standings"><tr><th>Poř.</th><th>Tým</th><th class="n" title="Odehrané třetiny">Z</th><th class="n" title="Vyhrané třetiny">V</th><th class="n" title="Remízové třetiny">R</th><th class="n" title="Prohrané třetiny">P</th><th>Skóre</th><th>Body</th></tr>
+    ${T.rows.map((r) => `<tr${playing(r.id) ? ' class="live"' : ''}><td>${s ? medal(r) : '–'}</td><td>${rowTeam(r.id)}</td><td class="n">${r.periods}</td><td class="n">${s ? r.wins : '–'}</td><td class="n">${s ? r.draws : '–'}</td><td class="n">${s ? r.losses : '–'}</td><td>${s ? `${r.goalsFor}:${r.goalsAgainst}` : '–'}</td><td><b>${s ? r.points : '–'}</b></td></tr>`).join('')}
+    </table></div>`;
+}
+function pagePrehled() {
+  if (!M.matches.length) {
+    return `<small>PŘIHLÁŠENÉ TÝMY</small><h2>Účastníci</h2>
+      <p class="note">Turnaj 6 až 8 týmů, hraje se systémem <b>každý s každým</b> na celé hřiště. Rozlosování bude upřesněno.</p>${teamList()}`;
+  }
+  const T = M.table;
+  return `<small>${T.finished ? 'VŠECHNY ZÁPASY DOHRÁNY' : T.started ? 'PRŮBĚŽNÉ VÝSLEDKY' : 'BEZ ZAPSANÝCH VÝSLEDKŮ'}</small>
+    <h2>Výsledky</h2>${banner()}
+    <div class="toggle"><button class="${view === 'krizova' ? 'on' : ''}" data-view="krizova">Křížová tabulka</button>
+    <button class="${view === 'poradi' ? 'on' : ''}" data-view="poradi">Průběžné pořadí</button></div>
+    ${view === 'krizova' ? matrix() : standingsTable()}
+    <p><small>Každé utkání má 2 třetiny po 20 min čistého času; každá třetina je samostatný zápas (výhra 2 b., remíza 1 b., vítěz nájezdů +1 b.). Z / V / R / P = odehrané, vyhrané, remízové a prohrané třetiny.</small></p>`;
+}
+
+// ---------- Program ----------
+function fixture(id) {
+  const m = match(id), t = totals(m), done = m.periods.length === 2;
+  const win = done ? (t.pts[0] > t.pts[1] ? 'home' : t.pts[1] > t.pts[0] ? 'away' : null) : null;
+  const side = (s, i) => `<div class="side${win === s ? ' win' : ''}">${logo(team(m[s]))}<span>${esc(team(m[s]).name)}</span><span class="sc">${m.periods.length ? t.goals[i] : ''}</span></div>`;
+  return `<div class="fixture${isLive(m) ? ' live' : ''}" onclick="openMatch(${m.id})" role="button" tabindex="0"><small>${status(m)}${m.periods.length ? ` · body ${t.pts[0]}:${t.pts[1]}` : ''}</small>
+    <div class="teams">${side('home', 0)}${side('away', 1)}</div>${isLive(m) ? '<em class="hraje">HRAJE SE</em>' : ''}</div>`;
+}
+function pageProgram() {
+  const { dayFrom, dayTo } = M.tournament;
+  if (!M.blocks.length) {
+    return `<h2>Program turnaje</h2><h3 class="dayHead">${esc(dayText(dayFrom))}</h3><h3 class="dayHead">${esc(dayText(dayTo))}</h3>
+      <p class="note">Rozlosování a časový program budou upřesněny. Hraje se na celé hřiště, každý s každým, 2 třetiny po 20 minutách čistého času.</p>`;
+  }
+  const cur = currentBlock();
+  let s = `<h2>Program turnaje</h2>${banner()}`, day = null;
+  for (const b of M.blocks) {
+    if (b.day !== day) { day = b.day; s += `<h3 class="dayHead">${esc(dayText(day))}</h3>`; }
+    const c = b === cur;
+    const inner = b.match != null
+      ? `<h3 class="slotTime${c ? ' current' : ''}">${toHHMM(b.from)}–${toHHMM(b.to)}${c ? '<em class="nyni">PRÁVĚ TEĎ</em>' : ''}</h3>${fixture(b.match)}`
+      : `<p class="event${c ? ' current' : ''}">${toHHMM(b.from)}–${toHHMM(b.to)} · ${esc(b.title)}${c ? '<em class="nyni">PRÁVĚ TEĎ</em>' : ''}</p>`;
+    s += c ? `<div class="now-block" id="nyni">${inner}</div>` : inner;
+  }
+  return s;
+}
+
+// ---------- Umístění ----------
+function pageUmisteni() {
+  if (!M.matches.length) return `<h2>Umístění</h2><p class="note">Konečné pořadí se určí po odehrání všech zápasů. Poháry a medaile jsou určeny pro první tři týmy.</p>`;
+  return `<h2>${M.table.finished ? 'Konečné pořadí' : 'Průběžné pořadí'}</h2>
+    ${M.table.finished ? '' : '<p class="note">Konečné pořadí se určí po odehrání všech zápasů. Poháry a medaile jsou určeny pro první tři týmy.</p>'}${standingsTable(true)}`;
+}
+
+// ---------- Obědy a ubytování ----------
+const deadlineText = () => {
+  const d = new Date(new Date(M.tournament.deadline).getTime() - 60000);
+  return d.toLocaleDateString('cs-CZ', { timeZone: TZ, day: 'numeric', month: 'numeric', year: 'numeric' }) + ' včetně';
+};
+function pageObedy() {
+  const T = M.tournament, P = T.prices;
+  const status = (t) => { const o = M.orders.find((x) => x.teamId === t.id); return !o?.ordered ? '<i>neobjednáno</i>' : `<span class="ok">objednáno</span>${o.stay ? ' · s ubytováním' : ''}`; };
+  return `<h2>Obědy a ubytování</h2>
+    <div class="card"><b>Obědy</b> – sobota a neděle, restaurace na zimním stadionu<br>
+      Hráč ${czk(P.lunchPlayer)} · realizační tým ${czk(P.lunchStaff)}${T.menu ? `<br><b>Menu:</b> ${esc(T.menu)}` : ''}</div>
+    <div class="card"><b>Ubytování</b> – sporthotel Vlašim, noc pátek→sobota a sobota→neděle<br>
+      ${stayPriced(P) ? `Hráč ${czk(P.stayPlayer)} · dospělý ${czk(P.stayAdult)} za noc` : 'Cenu upřesní pořadatel.'}${T.stayNote ? `<br>${esc(T.stayNote)}` : ''}</div>
+    <p class="note">Objednávky do <b>${deadlineText()}</b> přes odkaz, který každý tým dostane od pořadatele. Tým může objednat jen obědy – u ubytování zvolí „O ubytování nemáme zájem“.</p>
+    <h3>Stav objednávek</h3>
+    ${M.teams.map((t) => `<div class="meal">${logo(t)}<span>${esc(t.name)}</span><span class="cnt">${status(t)}</span></div>`).join('')}`;
+}
+
+// ---------- Propozice a Pro rodiče ----------
+function pagePropozice() {
+  return `<h2>Propozice</h2>${propozice(M.tournament.prices, deadlineText()).map((s) => `<details><summary>${esc(s.title)}</summary>
+    ${s.items ? `<dl>${s.items.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+    ${(s.text || []).map((p) => `<p>${esc(p)}</p>`).join('')}
+    ${s.list ? `<ul>${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</details>`).join('')}
+    <p><small>Předběžné propozice – pořadatel si vyhrazuje právo změn.</small></p>`;
+}
+function pageRodice() {
+  const tips = M.tips || [];
+  return `<h2>Pro rodiče</h2>
+    <h3>Fotogalerie a přenosy</h3><p class="note">Informace o fotogalerii a případných živých přenosech doplní pořadatel.</p>
+    <p class="closed">V době výdeje obědů pro hráče a realizační týmy bude mít restaurace na zimním stadionu sníženou kapacitu pro veřejnost. Doporučujeme využít restaurace uvedené níže.</p>
+    <h3>Restaurace a tipy v okolí</h3>
+    ${tips.length ? tips.map((t) => { const map = t.url && /^https:\/\//.test(t.url) ? t.url : t.address ? `https://mapy.cz/zakladni?q=${encodeURIComponent(t.address)}` : ''; return `<article class="card"><b>${esc(t.title)}</b>${t.address ? `<div><small>${esc(t.address)}</small></div>` : ''}${t.body ? `<p>${esc(t.body)}</p>` : ''}<div class="links">${map ? `<a class="maplink" href="${esc(map)}" target="_blank" rel="noopener">Otevřít v mapách</a>` : ''}${t.web && /^https?:\/\//.test(t.web) ? `<a class="maplink" href="${esc(t.web)}" target="_blank" rel="noopener">Webové stránky</a>` : ''}</div></article>`; }).join('') : '<p class="note">Tipy na restaurace doplní pořadatel.</p>'}
+    <h3>Kontakt</h3><p>Pořadatel turnaje: Michal Holeš, tel. 601 155 545, <a href="mailto:michal.holes@hcvlasim.cz">michal.holes@hcvlasim.cz</a></p>`;
+}
+
+const PAGES = { mapa: () => '', prehled: pagePrehled, program: pageProgram, umisteni: pageUmisteni, obedy: pageObedy, propozice: pagePropozice, rodice: pageRodice };
+
+// ---------- lišta, mapa, vykreslení ----------
+function navArrows() {
+  const n = $('navs'), max = n.scrollWidth - n.clientWidth - 2;
+  document.querySelector('.navarr.l').hidden = n.scrollLeft <= 2;
+  document.querySelector('.navarr.r').hidden = n.scrollLeft >= max;
+}
+function centerTab() { const n = $('navs'), b = n.querySelector('button.on'); if (b) n.scrollTo({ left: b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2, behavior: 'instant' }); }
+$('navs').addEventListener('scroll', navArrows, { passive: true });
+window.addEventListener('resize', navArrows);
+document.querySelector('.navarr.l').onclick = () => $('navs').scrollBy({ left: -$('navs').clientWidth * 0.7 });
+document.querySelector('.navarr.r').onclick = () => $('navs').scrollBy({ left: $('navs').clientWidth * 0.7 });
+function sizeMap() {
+  const w = $('mapwrap'), f = w.querySelector('iframe');
+  if (!f || w.hidden) return;
+  const top = w.getBoundingClientRect().top + window.scrollY, nav = $('nav').offsetHeight || 60;
+  f.style.height = Math.max(320, window.innerHeight - top - nav) + 'px';
+}
+function showMap(on) {
+  const w = $('mapwrap');
+  document.body.classList.toggle('mapmode', on);
+  w.hidden = !on;
+  if (on && !w.firstChild) w.innerHTML = '<iframe src="hokej-mapa/" title="Mapa hokejových klubů" allow="geolocation"></iframe>';
+  if (on) requestAnimationFrame(sizeMap);
+}
+window.addEventListener('resize', sizeMap);
+
+function render() {
+  if (!M) return;
+  if (!PAGES[page]) page = 'prehled';
+  showMap(page === 'mapa');
+  const navs = $('navs'), html = TABS.map(([k, n]) => `<button class="${page === k ? 'on' : ''}" data-page="${k}">${n}</button>`).join('');
+  if (navs.innerHTML !== html) { const keep = navs.scrollLeft, prev = navs.dataset.page; navs.innerHTML = html; navs.scrollLeft = keep; if (prev !== page) centerTab(); navs.dataset.page = page; }
+  navArrows();
+  const open = [...document.querySelectorAll('details[open] summary')].map((s) => s.textContent);
+  const y = window.scrollY;
+  $('panel').innerHTML = PAGES[page]();
+  document.querySelectorAll('details summary').forEach((s) => { if (open.includes(s.textContent)) s.parentElement.open = true; });
+  window.scrollTo(0, y);
+}
+document.addEventListener('click', (e) => {
+  const p = e.target.closest('[data-page]');
+  if (p) {
+    if (p.hasAttribute('data-home')) view = 'krizova';
+    page = p.dataset.page; history.replaceState(null, '', `${location.search}#${page}`); render();
+    const now = page === 'program' && document.getElementById('nyni');
+    if (now) now.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
+    return;
+  }
+  const v = e.target.closest('[data-view]');
+  if (v) { view = v.dataset.view; render(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList?.contains('fixture')) e.target.click(); });
+
+function setStatus() {
+  const el = $('status');
+  const t = lastOk ? lastOk.toLocaleTimeString('cs-CZ', { timeZone: TZ }) : '—';
+  el.classList.toggle('off', failing);
+  el.innerHTML = failing ? `<span>Bez spojení se serverem</span><span>data z ${t}</span>`
+    : M?.static ? '<span>Předběžné informace</span><span>27.–28. 3. 2027</span>'
+    : `<span>Aktualizováno ${t}</span><span>obnova každých ${POLL_MS / 1000} s</span>`;
+}
+async function load() {
+  try {
+    const url = api ? `${api}/api/public` : 'data/public.json';
+    const res = await fetch(url, { headers: api && etag ? { 'If-None-Match': etag } : {}, cache: 'no-store' });
+    if (res.status === 200) { M = await res.json(); etag = res.headers.get('ETag'); if (!$('dlg').open) render(); }
+    else if (res.status !== 304) throw new Error(String(res.status));
+    lastOk = new Date(); failing = false;
+  } catch {
+    failing = true;
+    if (!M) $('panel').innerHTML = '<p class="note warn">Data turnaje se nepodařilo načíst. Zkusíme to znovu za pár sekund.</p>';
+  }
+  setStatus();
+}
+let timer = null;
+function loop() {
+  clearTimeout(timer);
+  if (document.hidden || !api) return;
+  timer = setTimeout(async () => { await load(); loop(); }, POLL_MS);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else if (api) load().then(loop); });
+setInterval(() => { if (!document.hidden && M && !$('dlg').open) render(); }, 30000);
+
+try { const c = await fetch('config.json', { cache: 'no-store' }).then((r) => r.json()); api = c.apiBase || ''; } catch {}
+await load();
+loop();
+</script>
+</body>
+</html>

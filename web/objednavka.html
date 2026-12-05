@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="icon" href="loga/web/VLA.png">
+<title>Objednávka obědů a ubytování · Vlašimský pohár 2017</title>
+<style>
+
+  *{box-sizing:border-box}
+  :root{--navy:#10335c;--blue:#1f5fae;--ink:#10233f;--muted:#5d6f8a;--line:#dfe6f0;--bg:#f4f6fa;--ok:#1e7a46;--err:#b42318}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4}
+  header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+  header img{width:44px;height:44px;background:#fff;border-radius:10px;object-fit:contain;padding:3px}
+  header small{opacity:.8;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+  header h1{margin:0;font-size:19px}
+  main{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,35,63,.06)}
+  .team{display:flex;align-items:center;gap:12px}
+  .crests{display:flex;gap:6px}
+  .crests img{width:52px;height:52px;object-fit:contain}
+  .team h2{margin:0;font-size:20px}
+  .meta{color:var(--muted);font-size:14px;margin-top:2px}
+  .deadline{background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:8px 12px;font-size:14px;margin-top:12px}
+  .menu{font-size:14px;color:var(--muted);margin-top:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+  .row+.row{border-top:1px solid var(--line)}
+  .row label{font-weight:600}
+  .stepper{display:flex;align-items:center;gap:6px}
+  .stepper button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:22px;color:var(--blue);cursor:pointer}
+  .stepper input{width:62px;height:44px;text-align:center;font-size:20px;font-weight:700;border:1px solid var(--line);border-radius:10px}
+  .total{display:flex;justify-content:space-between;align-items:baseline;background:#eef4fc;border-radius:10px;padding:10px 12px;margin-top:8px;font-weight:700}
+  .total span:last-child{font-size:20px}
+  .field{margin-top:14px}
+  .field label{display:block;font-weight:600;margin-bottom:6px}
+  .field textarea,.field input[type=email]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+  .field textarea{min-height:64px;resize:vertical}
+  .hint{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:4px}
+  .error{color:var(--err);font-size:14px;margin-top:4px}
+  .invalid{border-color:var(--err)!important}
+  .btn{display:block;width:100%;height:52px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-size:17px;font-weight:700;cursor:pointer;margin-top:16px}
+  .btn.secondary{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .summary dt{color:var(--muted);font-size:14px}
+  .summary dd{margin:0 0 8px;font-weight:600}
+  .banner{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:600}
+  .banner.ok{background:#e7f6ed;color:var(--ok)}
+  .banner.warn{background:#fff7e0;color:#7a5a00}
+  .banner.err{background:#fdecea;color:var(--err)}
+  .center{text-align:center;color:var(--muted);padding:40px 0}
+  footer{text-align:center;font-size:12px;color:var(--muted);padding:10px}
+  h3.sec{margin:4px 0 2px;font-size:17px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 4px}
+  .choice{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+  .choice label{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px;font-weight:600;cursor:pointer}
+  .choice input{width:20px;height:20px}
+  .choice label.on{border-color:var(--blue);background:#eef4fc}
+  .night{margin-top:10px;padding-top:6px;border-top:1px dashed var(--line)}
+  .summary h4{margin:12px 0 4px}
+
+</style>
+</head>
+<body>
+<header>
+  <img src="loga/web/VLA.png" alt="">
+  <div><small>Vlašimský pohár 2017 · 27.–28.&nbsp;3.&nbsp;2027</small><h1>Obědy a ubytování</h1></div>
+</header>
+<main id="app"><div class="center">Načítání…</div></main>
+<footer>HC Rytíři Vlašim · Vlašimský pohár 2017</footer>
+<script type="module">
+import { validateOrder, LUNCH_FIELDS, STAY_FIELDS, LABELS, czk, lunchPrice, stayPrice, stayPriced, portions, nightsPlayers, nightsAdults } from './shared/orders.js';
+
+const app = document.getElementById('app');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Odkaz týmu: …/objednavka-xxxxxx. GitHub Pages ho obslouží přes 404.html (kopie této stránky).
+const hit = location.pathname.match(/\/objednavka-([a-z0-9]{6})\/?$/i);
+const token = hit ? hit[1].toLowerCase() : null;
+const notFoundPage = document.documentElement.hasAttribute('data-notfound');
+const home = location.hostname.endsWith('github.io') ? `/${location.pathname.split('/')[1]}/` : '/';
+let api = '', view = null, errors = {};
+const draft = { lunchSatPlayers: 0, lunchSatStaff: 0, lunchSunPlayers: 0, lunchSunStaff: 0, stay: null, friPlayers: 0, friAdults: 0, satPlayers: 0, satAdults: 0, email: '' };
+
+async function call(method, body, idem) {
+  const headers = { 'X-Order-Token': token || '' };
+  if (body) headers['Content-Type'] = 'application/json';
+  if (idem) headers['Idempotency-Key'] = idem;
+  let res;
+  try { res = await fetch(`${api}/api/order`, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
+  catch { throw Object.assign(new Error('Nepodařilo se spojit se serverem. Zkontroluj připojení a zkus to znovu.'), { status: 0 }); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Něco se nepovedlo.'), { status: res.status, data });
+  return data;
+}
+const P = () => view.prices;
+const deadline = () => new Date(new Date(view.deadline).getTime() - 60000).toLocaleDateString('cs-CZ', { timeZone: 'Europe/Prague' });
+
+function teamCard() {
+  const p = P();
+  return `<section class="card"><div class="team"><div class="crests"><img src="${esc(view.team.logo)}" alt=""></div>
+      <div><h2>${esc(view.team.name)}</h2><div class="meta">Sobota 27. – neděle 28. 3. 2027 · ZS Vlašim</div></div></div>
+    <div class="menu"><b>Oběd:</b> hráč ${czk(p.lunchPlayer)} · realizační tým ${czk(p.lunchStaff)}${view.menu ? `<br><b>Menu:</b> ${esc(view.menu)}` : ''}<br>
+      <b>Ubytování (sporthotel):</b> ${stayPriced(p) ? `hráč ${czk(p.stayPlayer)} · dospělý ${czk(p.stayAdult)} za noc` : 'cenu upřesní pořadatel'}${view.stayNote ? `<br>${esc(view.stayNote)}` : ''}</div>
+    ${view.order || view.closed ? '' : `<div class="deadline">Objednávky do <b>${deadline()} včetně</b>. Odeslaná objednávka je závazná, změnu řeší pořadatel.</div>`}
+  </section>`;
+}
+function summary(o) {
+  const p = P();
+  return `<dl class="summary">
+    <h4>Obědy</h4>
+    <dt>Sobota</dt><dd>hráči ${o.lunchSatPlayers} · realizační tým ${o.lunchSatStaff}</dd>
+    <dt>Neděle</dt><dd>hráči ${o.lunchSunPlayers} · realizační tým ${o.lunchSunStaff}</dd>
+    <dt>Celkem</dt><dd>${portions(o)} porcí · ${czk(lunchPrice(o, p))}</dd>
+    <h4>Ubytování</h4>
+    ${o.stay ? `<dt>Noc pá→so</dt><dd>hráči ${o.friPlayers} · dospělí ${o.friAdults}</dd>
+    <dt>Noc so→ne</dt><dd>hráči ${o.satPlayers} · dospělí ${o.satAdults}</dd>
+    <dt>Celkem</dt><dd>${nightsPlayers(o)} nocí hráčů · ${nightsAdults(o)} nocí dospělých${stayPriced(p) ? ` · ${czk(stayPrice(o, p))}` : ''}</dd>` : '<dd>O ubytování nemáme zájem</dd>'}
+    <dt>E-mail pro potvrzení</dt><dd>${esc(o.email)}</dd></dl>`;
+}
+const step = (id, label) => `<div class="row"><label for="${id}">${label}</label>
+  <div class="stepper"><button type="button" data-step="${id}" data-d="-1" aria-label="Ubrat">−</button>
+  <input id="${id}" data-f="${id}" inputmode="numeric" pattern="[0-9]*" value="${esc(draft[id])}" class="${errors[id] ? 'invalid' : ''}" aria-label="${esc(LABELS[id])}">
+  <button type="button" data-step="${id}" data-d="1" aria-label="Přidat">+</button></div></div>${errors[id] ? `<div class="error">${esc(errors[id])}</div>` : ''}`;
+
+function sync() {
+  app.querySelectorAll('[data-f]').forEach((el) => { draft[el.dataset.f] = el.value.trim(); });
+  const em = document.getElementById('email'); if (em) draft.email = em.value.trim();
+}
+function render(state = 'form', message = '') {
+  if (state === 'invalid') {
+    app.innerHTML = `<div class="banner err">${esc(message)}</div><section class="card">Odkaz pro objednávku dostal každý tým od pořadatele. Pokud nefunguje, ozvi se: <b>Michal Holeš, michal.holes@hcvlasim.cz, tel. 601 155 545</b>.</section>`;
+    return;
+  }
+  if (view.order) {
+    app.innerHTML = `${message ? `<div class="banner ok">${esc(message)}</div>` : ''}${teamCard()}
+      <section class="card"><h3 style="margin-top:0">Objednávka odeslána</h3>${summary(view.order)}<div class="meta">Změnu domluv s pořadatelem: ${esc(view.organizer)}.</div></section>`;
+    return;
+  }
+  if (view.closed) {
+    app.innerHTML = `<div class="banner warn">Objednávky jsou uzavřené.</div>${teamCard()}<section class="card">Tento tým objednávku neodeslal. Ozvi se prosím pořadateli: <b>${esc(view.organizer)}</b>.</section>`;
+    return;
+  }
+  if (state === 'review') {
+    app.innerHTML = `${teamCard()}<section class="card"><h3 style="margin-top:0">Zkontroluj objednávku</h3>${summary(draft)}
+      <div class="banner warn" style="margin:8px 0 0">Po odeslání už objednávku nepůjde změnit. Změnu může udělat jen pořadatel.</div>
+      ${message ? `<div class="banner err" style="margin-top:12px">${esc(message)}</div>` : ''}
+      <button class="btn" id="send">Závazně odeslat</button><button class="btn secondary" id="back">Zpět k úpravě</button></section>`;
+    const idem = crypto.randomUUID().replace(/-/g, '');
+    document.getElementById('back').onclick = () => render('form');
+    document.getElementById('send').onclick = async (e) => {
+      e.target.disabled = true; e.target.textContent = 'Odesílám…';
+      try {
+        const r = await call('POST', draft, idem);
+        view.order = r.order;
+        render('form', 'Děkujeme, objednávka je odeslaná. Potvrzení přijde na zadaný e-mail.');
+      } catch (err) {
+        if (err.status === 409 || err.status === 403) { view = await call('GET'); render('form'); return; }
+        if (err.status === 422) { errors = err.data?.fields || {}; render('form', err.message); return; }
+        render('review', err.message);
+      }
+    };
+    return;
+  }
+  const choice = (val, label) => `<label class="${draft.stay === val ? 'on' : ''}"><input type="radio" name="stay" value="${val}" ${draft.stay === val ? 'checked' : ''}> ${label}</label>`;
+  app.innerHTML = `${message ? `<div class="banner err">${esc(message)}</div>` : ''}${teamCard()}
+    <form class="card" id="f" novalidate>
+      <h3 class="sec">Obědy – sobota 27. 3.</h3>${step('lunchSatPlayers', 'Hráči')}${step('lunchSatStaff', 'Realizační tým')}
+      <h3 class="sec" style="margin-top:14px">Obědy – neděle 28. 3.</h3>${step('lunchSunPlayers', 'Hráči')}${step('lunchSunStaff', 'Realizační tým')}
+      <div class="total" id="lt"></div>
+      <h3 class="sec" style="margin-top:18px">Ubytování ve sporthotelu</h3>
+      <div class="choice">${choice(true, 'Máme zájem o ubytování')}${choice(false, 'O ubytování nemáme zájem')}</div>
+      ${errors.stay ? `<div class="error">${esc(errors.stay)}</div>` : ''}
+      ${draft.stay ? `<div class="night"><h3 class="sec">Noc pátek → sobota (26.–27. 3.)</h3>${step('friPlayers', 'Hráči')}${step('friAdults', 'Dospělí')}</div>
+        <div class="night"><h3 class="sec">Noc sobota → neděle (27.–28. 3.)</h3>${step('satPlayers', 'Hráči')}${step('satAdults', 'Dospělí')}</div>
+        <p class="sub">Dospělí = trenéři, vedoucí a doprovod. Počítejte osoby na každou noc zvlášť.</p>` : ''}
+      <div class="field"><label for="email">E-mail pro potvrzení</label>
+        <input id="email" type="email" autocomplete="email" value="${esc(draft.email)}" class="${errors.email ? 'invalid' : ''}" placeholder="trener@example.cz">
+        ${errors.email ? `<div class="error">${esc(errors.email)}</div>` : ''}</div>
+      <button class="btn" type="submit">Pokračovat ke kontrole</button>
+    </form>`;
+  const total = () => {
+    const o = Object.fromEntries(LUNCH_FIELDS.map((f) => [f, parseInt(draft[f], 10) || 0]));
+    document.getElementById('lt').innerHTML = `<span>Obědy celkem ${portions(o)} porcí</span><span>${czk(lunchPrice(o, P()))}</span>`;
+  };
+  total();
+  app.querySelectorAll('[data-step]').forEach((b) => b.onclick = () => {
+    sync(); const k = b.dataset.step;
+    draft[k] = Math.max(0, Math.min(99, (parseInt(draft[k], 10) || 0) + Number(b.dataset.d)));
+    errors[k] = undefined; render('form');
+  });
+  app.querySelectorAll('[data-f]').forEach((el) => el.oninput = () => { sync(); total(); });
+  app.querySelectorAll('input[name=stay]').forEach((r) => r.onchange = () => { sync(); draft.stay = r.value === 'true'; errors.stay = undefined; render('form'); });
+  document.getElementById('f').onsubmit = (e) => {
+    e.preventDefault(); sync();
+    const input = { ...draft };
+    for (const f of [...LUNCH_FIELDS, ...STAY_FIELDS]) if (/^\d{1,2}$/.test(String(input[f]))) input[f] = Number(input[f]);
+    if (input.stay === null) input.stay = undefined;
+    const { value, errors: errs } = validateOrder(input);
+    errors = errs;
+    if (Object.keys(errors).length) { render('form', 'Zkontroluj zvýrazněná pole.'); return; }
+    Object.assign(draft, value);
+    if (portions(value) === 0 && !confirm('Opravdu neobjednáváte žádný oběd?')) return;
+    render('review');
+  };
+}
+try {
+  const c = await fetch('config.json', { cache: 'no-store' }).then((r) => r.json());
+  api = c.apiBase || '';
+  if (!token && notFoundPage) {
+    app.innerHTML = `<div class="center"><h1>Stránka nenalezena</h1><p>Adresa neexistuje. Pokračuj na <a href="${home}">web turnaje</a>.</p></div>`;
+    throw null;
+  }
+  if (!token) throw Object.assign(new Error('Chybí odkaz týmu.'), { status: 404 });
+  if (!api) throw Object.assign(new Error('Objednávky zatím nejsou spuštěné. Odkaz dostanete od pořadatele.'), { status: 503 });
+  view = await call('GET');
+  render('form');
+} catch (err) {
+  if (err !== null) render('invalid', err.status === 404 ? 'Tento odkaz pro objednávku neplatí. Zkontroluj, že je opsaný celý, nebo požádej pořadatele.' : err.message);
+}
+</script>
+</body>
+</html>

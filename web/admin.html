@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="icon" href="loga/web/VLA.png">
+<title>Admin · Vlašimský pohár 2017</title>
+<style>
+  *{box-sizing:border-box}
+  :root{--navy:#10335c;--blue:#1f5fae;--ink:#10233f;--muted:#5d6f8a;--line:#dfe6f0;--bg:#f4f6fa;--ok:#1e7a46;--err:#b42318}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
+  header{background:var(--navy);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center}
+  header img{width:38px;height:38px;background:#fff;border-radius:8px;object-fit:contain;padding:2px}
+  header h1{margin:0;font-size:18px;flex:1}
+  header button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+  header .who{font-size:12px;opacity:.8}
+  main{max-width:900px;margin:0 auto;padding:14px}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,35,63,.06)}
+  .narrow{max-width:420px;margin:30px auto}
+  h2{margin:0 0 12px;font-size:18px}
+  label{display:block;font-weight:600;margin:10px 0 4px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  /* 16 px: iPhone pak při psaní nepřibližuje stránku (jinak se zdá širší než displej) */
+  input,textarea,select{font-size:16px!important}
+  td,th,.card{overflow-wrap:anywhere}
+  .tablewrap{overflow-x:auto}
+  input,textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:#fff;min-height:44px}
+  .btn{display:inline-block;border:0;border-radius:10px;background:var(--blue);color:#fff;font:inherit;font-weight:700;padding:10px 14px;cursor:pointer}
+  .btn.block{display:block;width:100%;height:46px;margin-top:14px}
+  .btn.secondary{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .btn.danger{background:#b4471a}
+  .btn.small{padding:6px 10px;font-size:13px}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .link{background:none;border:0;color:var(--blue);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+  .banner{border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:600}
+  .banner.ok{background:#e7f6ed;color:var(--ok)} .banner.err{background:#fdecea;color:var(--err)} .banner.warn{background:#fff7e0;color:#7a5a00}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  .muted{color:var(--muted);font-size:13px}
+  .pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
+  .pill.ok{background:#e7f6ed;color:var(--ok)} .pill.no{background:#f1f3f7;color:var(--muted)}
+  .totals{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-weight:700}
+  .linkrow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .linkrow .name{flex:1;font-weight:600}
+  .linkrow input{font-size:12px;padding:6px 8px}
+  .edit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
+  .tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .orders-wrap{overflow-x:auto}
+  @media (max-width:640px){
+    .hide-m{display:none} header .who{display:none} header h1{font-size:16px}
+    main{padding:10px} .card{padding:14px 12px}
+    /* Objednávky na mobilu: každý tým jako kartička, nic se neposouvá do strany */
+    .orders-wrap{overflow:visible}
+    table.orders thead{display:none}
+    table.orders,table.orders tbody{display:block}
+    table.orders tr{display:grid;grid-template-columns:repeat(3,auto) 1fr;gap:2px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+    table.orders tr[hidden]{display:none}
+    table.orders td{border:0;padding:0}
+    table.orders td:first-child{grid-column:1/-1}
+    table.orders td.num{text-align:left}
+    table.orders td.num::before{content:attr(data-l) " ";color:var(--muted);font-size:12px}
+    table.orders td.st{grid-column:1/4}
+    table.orders td.act{grid-column:4;grid-row:2/4;justify-self:end}
+    table.orders tr.editrow{display:block} table.orders tr.editrow[hidden]{display:none}
+    .row2,.edit{grid-template-columns:1fr}
+    /* Pošta, Historie: řádek tabulky jako kartička */
+    .tablewrap{overflow:visible}
+    table.stack thead{display:none}
+    table.stack,table.stack tbody,table.stack tr,table.stack td{display:block}
+    table.stack tr{padding:10px 0;border-bottom:1px solid var(--line)}
+    table.stack td{border:0;padding:1px 0}
+    table.stack td:empty{display:none}
+    table.stack td.hide-m{display:none}
+    .linkrow{flex-wrap:wrap} .linkrow .name{flex-basis:100%} .linkrow input{flex:1 1 100%;font-size:14px}
+    .totals{gap:6px 14px;font-size:14px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <img src="loga/web/VLA.png" alt="">
+  <h1>Admin · Vlašimský pohár 2017</h1>
+  <span class="who" id="who"></span>
+  <button id="logout" hidden>Odhlásit</button>
+</header>
+<main id="app"><div class="card narrow">Načítání…</div></main>
+
+<script type="module">
+import { LUNCH_FIELDS, STAY_FIELDS, LABELS, validateOrder, czk, lunchPrice, stayPrice, portions, nightsPlayers, nightsAdults, lunchPlayers, lunchStaff } from './shared/orders.js';
+import { periodPoints } from './shared/ranking.js';
+import { toHHMM, dayText } from './shared/schedule.js';
+const app = document.getElementById('app');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (iso) => iso ? new Date(iso).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('vp17_admin') || 'null'); } catch { return null; } },
+  set(v) { try { v ? localStorage.setItem('vp17_admin', JSON.stringify(v)) : localStorage.removeItem('vp17_admin'); } catch {} },
+};
+let api = '';
+let auth = store.get();
+let flash = null;
+let generated = null; // [{key,label,token}] – jen v paměti, po obnovení stránky zmizí
+let tab = 'objednavky';
+
+/** Stažení souboru s přihlášením (PDF z /api/admin/…). */
+async function download(path, filename) {
+  const headers = auth?.session ? { Authorization: `Bearer ${auth.session}` } : {};
+  let res;
+  try { res = await fetch(api + path, { headers, cache: 'no-store' }); }
+  catch { throw new Error('Nepodařilo se spojit se serverem.'); }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && auth) { auth = null; store.set(null); flash = { t: 'warn', m: data.error || 'Přihlášení vypršelo.' }; renderLogin(); throw Object.assign(new Error(''), { silent: true }); }
+    throw new Error(data.error || 'Soubor se nepodařilo vytvořit.');
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return { revision: res.headers.get('X-Revision') };
+}
+
+async function call(method, path, body, extra = {}) {
+  const headers = { ...extra };
+  const file = typeof Blob !== 'undefined' && body instanceof Blob;
+  if (file) { headers['Content-Type'] = body.type || 'application/pdf'; if (body.name) headers['X-Filename'] = encodeURIComponent(body.name); }
+  else if (body) headers['Content-Type'] = 'application/json';
+  if (auth?.session) headers.Authorization = `Bearer ${auth.session}`;
+  let res;
+  try { res = await fetch(api + path, { method, headers, body: file ? body : body ? JSON.stringify(body) : undefined }); }
+  catch { throw new Error('Nepodařilo se spojit se serverem.'); }
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && auth) { auth = null; store.set(null); flash = { t: 'warn', m: data.error || 'Přihlášení vypršelo.' }; renderLogin(); throw Object.assign(new Error(''), { silent: true }); }
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Něco se nepovedlo.'), { status: res.status, data });
+  return data;
+}
+
+const banner = () => { const f = flash; flash = null; return f ? `<div class="banner ${f.t}">${esc(f.m)}</div>` : ''; };
+const setHeader = () => {
+  document.getElementById('who').textContent = auth?.email || '';
+  document.getElementById('logout').hidden = !auth;
+};
+document.getElementById('logout').onclick = async () => {
+  await call('POST', '/api/auth/logout').catch(() => {});
+  auth = null; store.set(null); flash = { t: 'ok', m: 'Odhlášeno.' }; renderLogin();
+};
+
+function form(id, onsubmit) {
+  const f = document.getElementById(id);
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+    try { await onsubmit(Object.fromEntries(new FormData(f))); }
+    catch (err) { if (!err.silent) { flash = { t: 'err', m: err.message }; btn.disabled = false; f.dispatchEvent(new Event('rerender')); } }
+  };
+}
+
+// ---------- přihlášení, registrace, obnova hesla ----------
+function renderLogin() {
+  setHeader();
+  app.innerHTML = `<div class="narrow">${banner()}<form class="card" id="f"><h2>Přihlášení správce</h2>
+    <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required>
+    <label for="password">Heslo</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn block" type="submit">Přihlásit</button>
+    <p class="muted" style="margin-bottom:0"><button type="button" class="link" id="forgot">Zapomenuté heslo</button> ·
+    <button type="button" class="link" id="signup">První přihlášení – založit účet pořadatele</button></p></form></div>`;
+  document.getElementById('forgot').onclick = renderForgot;
+  document.getElementById('signup').onclick = renderSignup;
+  document.getElementById('f').addEventListener('rerender', renderLogin);
+  form('f', async (v) => {
+    auth = await call('POST', '/api/auth/login', { email: v.email, password: v.password });
+    store.set(auth); renderAdmin();
+  });
+}
+function renderSignup() {
+  app.innerHTML = `<div class="narrow">${banner()}<form class="card" id="f"><h2>Založit účet pořadatele</h2>
+    <p class="muted">Jen jednou a jen pro e-mail pořadatele. Po založení účtu ho Claude přiřadí jako správce.</p>
+    <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" value="marek.fikejs@gmail.com" required>
+    <label for="password">Nové heslo (aspoň 10 znaků)</label><input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required>
+    <label for="password2">Heslo znovu</label><input id="password2" name="password2" type="password" minlength="10" autocomplete="new-password" required>
+    <button class="btn block" type="submit">Založit účet</button>
+    <p class="muted"><button type="button" class="link" id="back">Zpět na přihlášení</button></p></form></div>`;
+  document.getElementById('back').onclick = renderLogin;
+  document.getElementById('f').addEventListener('rerender', renderSignup);
+  form('f', async (v) => {
+    if (v.password !== v.password2) throw new Error('Hesla se neshodují.');
+    await call('POST', '/api/auth/signup-owner', { email: v.email, password: v.password });
+    flash = { t: 'ok', m: 'Účet je založený. Napiš Claudovi, ať tě přiřadí jako správce – pak se přihlas.' };
+    renderLogin();
+  });
+}
+function renderForgot() {
+  app.innerHTML = `<div class="narrow">${banner()}<form class="card" id="f"><h2>Obnova hesla</h2>
+    <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required>
+    <button class="btn block" type="submit">Poslat odkaz pro obnovu</button>
+    <p class="muted"><button type="button" class="link" id="back">Zpět na přihlášení</button></p></form></div>`;
+  document.getElementById('back').onclick = renderLogin;
+  document.getElementById('f').addEventListener('rerender', renderForgot);
+  form('f', async (v) => {
+    await call('POST', '/api/auth/password-reset/request', { email: v.email });
+    flash = { t: 'ok', m: 'Pokud účet existuje, přišel na e-mail odkaz pro nastavení nového hesla (odesílatel auth@mail.myneon.app).' };
+    renderLogin();
+  });
+}
+function renderReset(token) {
+  app.innerHTML = `<div class="narrow">${banner()}<form class="card" id="f"><h2>Nové heslo</h2>
+    <label for="password">Nové heslo (aspoň 10 znaků)</label><input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required>
+    <label for="password2">Heslo znovu</label><input id="password2" name="password2" type="password" minlength="10" autocomplete="new-password" required>
+    <button class="btn block" type="submit">Uložit heslo</button></form></div>`;
+  document.getElementById('f').addEventListener('rerender', () => renderReset(token));
+  form('f', async (v) => {
+    if (v.password !== v.password2) throw new Error('Hesla se neshodují.');
+    await call('POST', '/api/auth/password-reset', { token, password: v.password });
+    history.replaceState(null, '', location.pathname);
+    flash = { t: 'ok', m: 'Heslo je změněné. Přihlas se.' }; renderLogin();
+  });
+}
+
+// ---------- admin ----------
+// Krátký odkaz týmu (do ledna na github.io, pak https://www.vlasimskypohar.cz/objednavka-xxxxxx).
+const teamLink = (token) => `${location.origin}${location.pathname.replace(/admin\.html$/, '')}objednavka-${token}`;
+const TABS = [['objednavky', 'Objednávky'], ['tymy', 'Týmy'], ['nastaveni', 'Ceny a uzávěrka'], ['vysledky', 'Výsledky'], ['tipy', 'Tipy pro rodiče'], ['posta', 'Pošta'], ['historie', 'Historie']];
+const headHtml = () => `${banner()}<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <div class="muted" style="margin:-4px 0 10px"><a href="index.html" target="_blank">Veřejný web</a></div>`;
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; renderAdmin(); window.scrollTo(0, 0); } });
+const fail = (err) => { if (!err.silent) { flash = { t: 'err', m: err.message }; renderAdmin(); } };
+const val = (id) => document.getElementById(id)?.value ?? '';
+
+// ---------- objednávky ----------
+async function renderOrders() {
+  const d = await call('GET', '/api/admin/orders');
+  const P = d.settings.prices;
+  const rows = d.orders;
+  const sum = (fn) => rows.reduce((a, r) => a + (r.order ? fn(r.order) : 0), 0);
+  const n = (o, f) => (o ? o[f] : '–');
+  app.innerHTML = `${headHtml()}<div class="card"><h2>Objednávky obědů a ubytování</h2>
+    <p class="muted">Uzávěrka pro týmy: ${fmt(new Date(new Date(d.settings.deadline).getTime() - 60000).toISOString())}${d.settings.closed ? ' · <b>uzavřeno</b>' : ''}. Správce může měnit kdykoli – tým dostane e-mail se změnou.</p>
+    <div class="orders-wrap"><table class="orders"><thead><tr><th>Tým</th><th class="num">So H</th><th class="num">So RT</th><th class="num">Ne H</th><th class="num">Ne RT</th><th class="num">Pá→So H/D</th><th class="num">So→Ne H/D</th><th>Stav</th><th></th></tr></thead><tbody>
+    ${rows.map((r) => { const o = r.order; return `<tr><td><b>${esc(r.name)}</b>${o ? `<div class="muted">${esc(o.email)}</div>` : ''}</td>
+      <td class="num" data-l="So H">${n(o, 'lunchSatPlayers')}</td><td class="num" data-l="So RT">${n(o, 'lunchSatStaff')}</td>
+      <td class="num" data-l="Ne H">${n(o, 'lunchSunPlayers')}</td><td class="num" data-l="Ne RT">${n(o, 'lunchSunStaff')}</td>
+      <td class="num" data-l="Pá→So">${o ? (o.stay ? `${o.friPlayers}/${o.friAdults}` : 'bez') : '–'}</td><td class="num" data-l="So→Ne">${o ? (o.stay ? `${o.satPlayers}/${o.satAdults}` : 'bez') : '–'}</td>
+      <td class="st">${o ? `<span class="pill ok">v${o.version}</span> <span class="muted">${fmt(o.updatedAt)}</span>` : `<span class="pill no">neobjednáno</span>`}<div class="muted">${r.linkCreated ? `odkaz ${fmt(r.linkCreated)}${r.linkUsed ? ' · použit' : ''}` : 'bez odkazu'}</div></td>
+      <td class="act"><button class="btn small secondary" data-edit="${r.teamId}">Upravit</button></td></tr>
+      <tr class="editrow" id="e${r.teamId}" hidden><td colspan="9"></td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="totals"><span>Obědy So: ${sum((o) => o.lunchSatPlayers)} H + ${sum((o) => o.lunchSatStaff)} RT</span><span>Ne: ${sum((o) => o.lunchSunPlayers)} H + ${sum((o) => o.lunchSunStaff)} RT</span>
+      <span>Obědy celkem ${czk(sum((o) => lunchPrice(o, P)))}</span></div>
+    <div class="totals"><span>Noc pá→so: ${sum((o) => o.friPlayers)} H + ${sum((o) => o.friAdults)} D</span><span>Noc so→ne: ${sum((o) => o.satPlayers)} H + ${sum((o) => o.satAdults)} D</span>
+      ${P.stayPlayer && P.stayAdult ? `<span>Ubytování celkem ${czk(sum((o) => stayPrice(o, P)))}</span>` : ''}</div>
+    <p class="muted">H = hráči, RT = realizační tým, D = dospělí. „bez“ = o ubytování nemají zájem.</p></div>
+    <div class="card"><h2>Odkazy pro týmy</h2>
+    <p class="muted">Každý tým má vlastní krátký odkaz. Nový odkaz zneplatní předchozí. Odkazy se ukážou jen teď – po obnovení stránky už ne.</p>
+    <button class="btn" id="genAll">Vygenerovat odkazy všem týmům</button>
+    ${generated ? generated.map((g) => `<div class="linkrow"><span class="name">${esc(g.name)}</span><input readonly value="${esc(teamLink(g.token))}" onclick="this.select()"><button class="btn small secondary" data-copy="${esc(teamLink(g.token))}">Kopírovat</button></div>`).join('') : ''}
+    <div style="margin-top:10px">${rows.map((r) => `<button class="btn small secondary" data-gen="${r.teamId}" style="margin:2px">Nový odkaz: ${esc(r.name)}</button>`).join('')}</div></div>`;
+  const gen = async (teamIds) => {
+    if (!confirm(teamIds ? 'Vytvořit nový odkaz? Starý přestane platit.' : 'Vytvořit nové odkazy všem týmům? Staré přestanou platit.')) return;
+    try { generated = (await call('POST', '/api/admin/order-links', teamIds ? { teamIds } : {})).links; renderAdmin(); } catch (e) { fail(e); }
+  };
+  document.getElementById('genAll').onclick = () => gen(null);
+  app.querySelectorAll('[data-gen]').forEach((b) => b.onclick = () => gen([Number(b.dataset.gen)]));
+  app.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Zkopírováno'; } catch {} });
+  app.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => {
+    const id = Number(b.dataset.edit), r = rows.find((x) => x.teamId === id), o = r.order || { lunchSatPlayers: 0, lunchSatStaff: 0, lunchSunPlayers: 0, lunchSunStaff: 0, stay: false, friPlayers: 0, friAdults: 0, satPlayers: 0, satAdults: 0, email: '' };
+    const tr = document.getElementById(`e${id}`); tr.hidden = !tr.hidden;
+    tr.firstElementChild.innerHTML = `<div class="edit">${[...LUNCH_FIELDS, ...STAY_FIELDS].map((f) => `<label>${esc(LABELS[f])}<input inputmode="numeric" id="o${id}${f}" value="${o[f]}"></label>`).join('')}
+      <label>Ubytování<select id="o${id}stay"><option value="1" ${o.stay ? 'selected' : ''}>Mají zájem</option><option value="0" ${o.stay ? '' : 'selected'}>Nemají zájem</option></select></label>
+      <label>E-mail<input id="o${id}email" type="email" value="${esc(o.email)}"></label></div>
+      <button class="btn" id="o${id}save" style="margin-top:8px">Uložit změnu a poslat e-mail</button>`;
+    document.getElementById(`o${id}save`).onclick = async () => {
+      const input = { stay: val(`o${id}stay`) === '1', email: val(`o${id}email`), version: r.order?.version ?? null };
+      for (const f of [...LUNCH_FIELDS, ...STAY_FIELDS]) input[f] = Number(val(`o${id}${f}`));
+      const { errors } = validateOrder(input);
+      if (Object.keys(errors).length) { alert(Object.entries(errors).map(([k, v]) => `${LABELS[k] || k}: ${v}`).join('\n')); return; }
+      try { await call('PUT', `/api/admin/orders/${id}`, input); flash = { t: 'ok', m: `Objednávka ${r.name} uložena.` }; renderAdmin(); } catch (e) { fail(e); }
+    };
+  });
+}
+
+// ---------- týmy ----------
+async function renderTeams() {
+  const M = await call('GET', '/api/public');
+  const teamForm = (t, id) => `<div class="edit">
+    <label>Název<input id="${id}name" value="${esc(t.name || '')}" placeholder="HC Milevsko 1934"></label>
+    <label>Zkratka (2–4 písmena)<input id="${id}code" value="${esc(t.code || '')}" maxlength="4" placeholder="MIL"></label>
+    <label>Řádek 1<input id="${id}line1" value="${esc(t.lines?.[0] || '')}" placeholder="HC Milevsko"></label>
+    <label>Řádek 2<input id="${id}line2" value="${esc(t.lines?.[1] || '')}" placeholder="1934"></label>
+    <label>Barva<input id="${id}color" type="color" value="${esc(t.color || '#6b7280')}"></label>
+    <label>Logo (loga/web/XXX.png nebo https)<input id="${id}logo" value="${esc(t.logo || 'loga/web/TBD.png')}"></label></div>`;
+  const read = (id) => ({ name: val(`${id}name`), code: val(`${id}code`).toUpperCase(), line1: val(`${id}line1`), line2: val(`${id}line2`), color: val(`${id}color`), logo: val(`${id}logo`) });
+  app.innerHTML = `${headHtml()}<div class="card"><h2>Týmy (${M.teams.length} z 8)</h2>
+    <p class="muted">Turnaj 6–8 týmů. Tým lze smazat jen bez objednávky a mimo rozpis.</p>
+    ${M.teams.map((t) => `<details style="border-bottom:1px solid var(--line);padding:6px 0"><summary><img src="${esc(t.logo)}" alt="" style="width:26px;height:26px;object-fit:contain;vertical-align:middle"> <b>${esc(t.name)}</b> <span class="muted">${esc(t.code)}</span></summary>
+      ${teamForm(t, `t${t.id}`)}<button class="btn" data-save="${t.id}" style="margin-top:8px">Uložit</button> <button class="btn danger" data-del="${t.id}" style="margin-top:8px">Smazat</button></details>`).join('')}</div>
+    ${M.teams.length < 8 ? `<div class="card"><h2>Přidat tým</h2>${teamForm({}, 'n')}<button class="btn" id="add" style="margin-top:8px">Přidat tým</button></div>` : ''}`;
+  document.getElementById('add')?.addEventListener('click', async () => { try { await call('POST', '/api/admin/teams', read('n')); flash = { t: 'ok', m: 'Tým přidán.' }; renderAdmin(); } catch (e) { fail(e); } });
+  app.querySelectorAll('[data-save]').forEach((b) => b.onclick = async () => { try { await call('PUT', `/api/admin/teams/${b.dataset.save}`, read(`t${b.dataset.save}`)); flash = { t: 'ok', m: 'Uloženo.' }; renderAdmin(); } catch (e) { fail(e); } });
+  app.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => { if (!confirm('Opravdu smazat tým?')) return; try { await call('DELETE', `/api/admin/teams/${b.dataset.del}`); flash = { t: 'ok', m: 'Tým smazán.' }; renderAdmin(); } catch (e) { fail(e); } });
+}
+
+// ---------- nastavení ----------
+async function renderSettings() {
+  const d = await call('GET', '/api/admin/orders');
+  const s = d.settings, P = s.prices;
+  const dl = new Date(new Date(s.deadline).getTime() - 60000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
+  app.innerHTML = `${headHtml()}<div class="card"><h2>Ceny, menu a uzávěrka</h2>
+    <div class="row2"><label>Oběd – hráč (Kč)<input id="lp" inputmode="numeric" value="${P.lunchPlayer}"></label><label>Oběd – realizační tým (Kč)<input id="ls" inputmode="numeric" value="${P.lunchStaff}"></label>
+    <label>Ubytování – hráč / noc (Kč, 0 = upřesníme)<input id="sp" inputmode="numeric" value="${P.stayPlayer}"></label><label>Ubytování – dospělý / noc (Kč, 0 = upřesníme)<input id="sa" inputmode="numeric" value="${P.stayAdult}"></label></div>
+    <label>Menu<textarea id="menu" rows="2">${esc(s.menu)}</textarea></label>
+    <label>Poznámka k ubytování (zobrazí se týmům i na webu)<textarea id="note" rows="2">${esc(s.stayNote)}</textarea></label>
+    <label>Uzávěrka objednávek (poslední den včetně)<input id="dl" type="date" value="${dl}"></label>
+    <button class="btn block" id="save">Uložit</button></div>`;
+  document.getElementById('save').onclick = async () => {
+    try {
+      await call('PUT', '/api/admin/settings', { lunchPlayer: val('lp'), lunchStaff: val('ls'), stayPlayer: val('sp'), stayAdult: val('sa'), menu: val('menu'), stayNote: val('note'), deadline: val('dl') });
+      flash = { t: 'ok', m: 'Nastavení uloženo.' }; renderAdmin();
+    } catch (e) { fail(e); }
+  };
+}
+
+// ---------- výsledky ----------
+async function renderResults() {
+  const M = await call('GET', '/api/public');
+  const team = (id) => M.teams.find((t) => t.id === id);
+  if (!M.matches.length) { app.innerHTML = `${headHtml()}<div class="card"><h2>Výsledky</h2><p class="muted">Rozpis zápasů zatím není. Doplní se po rozlosování (data/harmonogram.json).</p></div>`; return; }
+  app.innerHTML = `${headHtml()}<div class="card"><h2>Výsledky třetin</h2><p class="muted">Při remíze ve třetině vyber vítěze nájezdů (bod navíc).</p>
+    ${M.matches.map((m) => { const b = M.blocks.find((x) => x.id === m.blockId); return `<div style="border-bottom:1px solid var(--line);padding:10px 0"><b>${esc(team(m.home).name)} × ${esc(team(m.away).name)}</b> <span class="muted">${dayText(b.day, false)} ${toHHMM(b.from)}</span>
+      ${[1, 2].map((no) => { const p = m.periods.find((x) => x.no === no); const k = `${m.id}_${no}`; return `<div class="edit" style="grid-template-columns:auto 70px 70px 1fr auto;align-items:end;margin-top:6px">
+        <span>${no}. třetina</span><input id="h${k}" inputmode="numeric" value="${p ? p.home : ''}" placeholder="dom."><input id="a${k}" inputmode="numeric" value="${p ? p.away : ''}" placeholder="hos.">
+        <select id="s${k}"><option value="">nájezdy: –</option><option value="home" ${p?.shootout === 'home' ? 'selected' : ''}>nájezdy: domácí</option><option value="away" ${p?.shootout === 'away' ? 'selected' : ''}>nájezdy: hosté</option></select>
+        <span><button class="btn small" data-ps="${k}">Uložit</button>${p ? ` <button class="btn small danger" data-pd="${k}">×</button>` : ''}</span></div>`; }).join('')}</div>`; }).join('')}</div>`;
+  app.querySelectorAll('[data-ps]').forEach((b) => b.onclick = async () => {
+    const k = b.dataset.ps, [mid, no] = k.split('_');
+    try { await call('PUT', `/api/admin/matches/${mid}/periods/${no}`, { home: Number(val(`h${k}`)), away: Number(val(`a${k}`)), shootout: val(`s${k}`) || null }); flash = { t: 'ok', m: 'Třetina uložena.' }; renderAdmin(); } catch (e) { fail(e); }
+  });
+  app.querySelectorAll('[data-pd]').forEach((b) => b.onclick = async () => {
+    const [mid, no] = b.dataset.pd.split('_');
+    if (!confirm('Smazat zápis třetiny?')) return;
+    try { await call('DELETE', `/api/admin/matches/${mid}/periods/${no}`); renderAdmin(); } catch (e) { fail(e); }
+  });
+}
+
+// ---------- tipy ----------
+async function renderTipsTab() {
+  const M = await call('GET', '/api/public');
+  const f = (t, id) => `<div class="edit"><label>Název<input id="${id}title" value="${esc(t.title || '')}"></label><label>Adresa<input id="${id}address" value="${esc(t.address || '')}"></label>
+    <label>Popis<input id="${id}body" value="${esc(t.body || '')}"></label><label>Odkaz na mapu (https)<input id="${id}url" value="${esc(t.url || '')}"></label><label>Web (https)<input id="${id}web" value="${esc(t.web || '')}"></label></div>`;
+  const read = (id) => ({ title: val(`${id}title`), address: val(`${id}address`), body: val(`${id}body`), url: val(`${id}url`), web: val(`${id}web`) });
+  app.innerHTML = `${headHtml()}<div class="card"><h2>Tipy pro rodiče</h2>${M.tips.map((t) => `<details style="border-bottom:1px solid var(--line);padding:6px 0"><summary><b>${esc(t.title)}</b></summary>${f(t, `t${t.id}`)}
+    <button class="btn" data-save="${t.id}" style="margin-top:8px">Uložit</button> <button class="btn danger" data-del="${t.id}" style="margin-top:8px">Smazat</button></details>`).join('') || '<p class="muted">Zatím žádné tipy.</p>'}</div>
+    <div class="card"><h2>Přidat tip</h2>${f({}, 'n')}<button class="btn" id="add" style="margin-top:8px">Přidat</button></div>`;
+  document.getElementById('add').onclick = async () => { try { await call('POST', '/api/admin/tips', read('n')); renderAdmin(); } catch (e) { fail(e); } };
+  app.querySelectorAll('[data-save]').forEach((b) => b.onclick = async () => { try { await call('PUT', `/api/admin/tips/${b.dataset.save}`, read(`t${b.dataset.save}`)); flash = { t: 'ok', m: 'Uloženo.' }; renderAdmin(); } catch (e) { fail(e); } });
+  app.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => { if (!confirm('Smazat tip?')) return; try { await call('DELETE', `/api/admin/tips/${b.dataset.del}`); renderAdmin(); } catch (e) { fail(e); } });
+}
+
+// ---------- pošta ----------
+const MAIL_STATUS = { pending: ['čeká', 'no'], sending: ['odesílá se', 'no'], sent: ['odesláno', 'ok'], failed: ['chyba', 'err'], unknown: ['ke kontrole', 'err'] };
+async function renderMail() {
+  const d = await call('GET', '/api/admin/mail');
+  app.innerHTML = `${headHtml()}<div class="card"><h2>Odesílání e-mailů (Gmail)</h2>
+    ${d.gmail ? `<p><span class="pill ok">spárováno</span> ${esc(d.gmail.email)} · ${fmt(d.gmail.updatedAt)}</p>` : '<p><span class="pill no">nespárováno</span> Potvrzení se zatím jen řadí do fronty.</p>'}
+    <button class="btn" id="pair">${d.gmail ? 'Spárovat znovu' : 'Spárovat Gmail'}</button> ${d.gmail ? '<button class="btn secondary" id="test">Poslat zkušební e-mail mně</button>' : ''}</div>
+    <div class="card"><h2>Fronta</h2><div class="tablewrap"><table class="stack"><thead><tr><th>Kdy</th><th>Komu</th><th>Předmět</th><th>Stav</th><th></th></tr></thead><tbody>
+    ${d.messages.map((m) => { const [l, c] = MAIL_STATUS[m.status] || [m.status, 'no']; return `<tr><td>${fmt(m.created_at)}</td><td>${esc(m.to_addr)}${m.cc_addr ? `<div class="muted">kopie ${esc(m.cc_addr)}</div>` : ''}</td><td>${esc(m.subject)}${m.last_error ? `<div class="muted">${esc(m.last_error)}</div>` : ''}</td>
+      <td><span class="pill ${c === 'err' ? 'no' : c}">${l}</span></td><td>${['failed', 'unknown'].includes(m.status) ? `<button class="btn small secondary" data-retry="${m.id}">Znovu</button>` : ''}${m.status === 'unknown' ? ` <button class="btn small secondary" data-sent="${m.id}">Odešlo</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Zatím žádné zprávy.</td></tr>'}
+    </tbody></table></div></div>`;
+  document.getElementById('pair').onclick = async () => { try { location.href = (await call('POST', '/api/admin/gmail/start', {})).url; } catch (e) { fail(e); } };
+  document.getElementById('test')?.addEventListener('click', async () => { try { await call('POST', '/api/admin/mail/test', {}); flash = { t: 'ok', m: 'Zkušební e-mail je ve frontě.' }; renderAdmin(); } catch (e) { fail(e); } });
+  app.querySelectorAll('[data-retry]').forEach((b) => b.onclick = async () => { try { await call('POST', `/api/admin/mail/${b.dataset.retry}/retry`, {}); renderAdmin(); } catch (e) { fail(e); } });
+  app.querySelectorAll('[data-sent]').forEach((b) => b.onclick = async () => { try { await call('POST', `/api/admin/mail/${b.dataset.sent}/mark-sent`, {}); renderAdmin(); } catch (e) { fail(e); } });
+}
+
+async function renderAudit() {
+  const d = await call('GET', '/api/admin/audit');
+  app.innerHTML = `${headHtml()}<div class="card"><h2>Historie změn</h2><div class="tablewrap"><table class="stack"><thead><tr><th>Kdy</th><th>Kdo</th><th>Akce</th><th>Data</th></tr></thead><tbody>
+    ${d.rows.map((r) => `<tr><td>${fmt(r.at)}</td><td>${esc(r.actor)}</td><td>${esc(r.action)}</td><td class="muted">${esc(JSON.stringify(r.after || r.before || {})).slice(0, 300)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+const RENDER = { objednavky: renderOrders, tymy: renderTeams, nastaveni: renderSettings, vysledky: renderResults, tipy: renderTipsTab, posta: renderMail, historie: renderAudit };
+async function renderAdmin() {
+  setHeader();
+  try { await (RENDER[tab] || renderOrders)(); }
+  catch (e) { if (!e.silent) app.innerHTML = `${headHtml()}<div class="banner err">${esc(e.message)}</div>`; }
+}
+
+// ---------- start ----------
+const sp = new URLSearchParams(location.search);
+if (sp.get('gmail')) {
+  flash = sp.get('gmail') === 'ok' ? { t: 'ok', m: `Gmail ${sp.get('email') || ''} je spárovaný.` } : { t: 'err', m: sp.get('msg') || 'Párování Gmailu se nepovedlo.' };
+  tab = 'posta';
+  history.replaceState(null, '', location.pathname);
+}
+try { const c = await fetch('config.json', { cache: 'no-store' }).then((r) => r.json()); api = c.apiBase || ''; } catch {}
+const resetToken = sp.get('token');
+if (!api) app.innerHTML = '<div class="card narrow"><h2>Admin zatím není spuštěný</h2><p class="muted">Chybí napojení na API (proměnná PUBLIC_API_BASE v GitHubu). Postup je v README.</p></div>';
+else if (resetToken) renderReset(resetToken);
+else if (auth) renderAdmin();
+else renderLogin();
+</script>
+</body>
+</html>

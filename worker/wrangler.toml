@@ -1,0 +1,58 @@
+# Cloudflare Worker – API turnaje Vlašimský pohár 2017. Nasazuje GitHub Actions (workflow worker.yml).
+# Samostatné Workery, NESDÍLÍ nic s o-putovni-pohar-api.
+# Tajemství (DATABASE_URL, GOOGLE_*, TOKEN_ENCRYPTION_KEY) se nastavují přes `wrangler secret`, nikdy sem.
+name = "vlasimsky-pohar-2017-api-test"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+account_id = "56139aff8f3da503f6c2610b2d545ba7"
+workers_dev = true
+preview_urls = false
+
+[vars]
+ENVIRONMENT = "test"
+# DOPLNIT po založení nového Neon projektu (větev test → Auth → URL):
+NEON_AUTH_URL = ""
+OWNER_EMAIL = "marek.fikejs@gmail.com"
+AUTH_ORIGIN = "https://marekfikejs-deere81.github.io"
+PUBLIC_ORIGIN = "https://marekfikejs-deere81.github.io/vlasimsky-pohar-2017"
+ADMIN_PATH = "/admin.html"
+MAIL_MODE = "test"
+MAIL_TEST_RECIPIENTS = "marek.fikejs@gmail.com"
+ALLOWED_ORIGINS = "https://marekfikejs-deere81.github.io,http://localhost:5173"
+
+[triggers]
+crons = ["17 * * * *"]
+
+[observability]
+enabled = true
+
+[[ratelimits]]
+name = "ORDER_LIMIT"
+namespace_id = "2001"
+simple = { limit = 30, period = 60 }
+
+[env.production]
+name = "vlasimsky-pohar-2017-api"
+workers_dev = true
+preview_urls = false
+
+[[env.production.ratelimits]]
+name = "ORDER_LIMIT"
+namespace_id = "2002"
+simple = { limit = 30, period = 60 }
+
+[env.production.triggers]
+crons = ["17 * * * *"]
+
+[env.production.vars]
+ENVIRONMENT = "production"
+# DOPLNIT po založení nového Neon projektu (větev production → Auth → URL):
+NEON_AUTH_URL = ""
+OWNER_EMAIL = "marek.fikejs@gmail.com"
+AUTH_ORIGIN = "https://marekfikejs-deere81.github.io"
+# V polovině ledna 2027 přepnout na https://www.vlasimskypohar.cz
+PUBLIC_ORIGIN = "https://marekfikejs-deere81.github.io/vlasimsky-pohar-2017"
+ADMIN_PATH = "/admin.html"
+MAIL_MODE = "live"
+MAIL_TEST_RECIPIENTS = "marek.fikejs@gmail.com"
+ALLOWED_ORIGINS = "https://marekfikejs-deere81.github.io,https://www.vlasimskypohar.cz"

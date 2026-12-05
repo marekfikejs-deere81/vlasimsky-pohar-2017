@@ -1,0 +1,40 @@
+name: Hokejová mapa – aktualizace zápasů Vlašimi
+
+on:
+  schedule:
+    - cron: "37 4 * * *"   # denně kolem 5:37 / 6:37 českého času
+  workflow_dispatch:        # ruční spuštění z karty Actions
+
+permissions:
+  contents: write
+  actions: write            # spuštění nasazení webu (push od GITHUB_TOKEN ho sám nespustí)
+
+concurrency:
+  group: hokej-mapa
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Stáhnout zápasy ze zapasy.ceskyhokej.cz
+        run: python scripts/hokej-mapa/update_games.py
+      - name: Uložit změny a nasadit web
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- web/hokej-mapa/games.json; then
+            echo "Žádná změna."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add web/hokej-mapa/games.json
+          git commit -m "Hokejová mapa: aktualizace zápasů ($(date -u +%Y-%m-%d))"
+          git pull --rebase -q origin main
+          git push
+          gh workflow run pages.yml --ref main
