@@ -10,8 +10,8 @@ preview_urls = false
 
 [vars]
 ENVIRONMENT = "test"
-# DOPLNIT po založení nového Neon projektu (větev test → Auth → URL):
-NEON_AUTH_URL = ""
+# Neon projekt vlasimsky-pohar-2017 (crimson-dew-11328569), větev test → Better Auth
+NEON_AUTH_URL = "https://ep-square-smoke-bhdthum1.neonauth.c-10.eu-central-1.aws.neon.tech/neondb/auth"
 OWNER_EMAIL = "marek.fikejs@gmail.com"
 AUTH_ORIGIN = "https://marekfikejs-deere81.github.io"
 PUBLIC_ORIGIN = "https://marekfikejs-deere81.github.io/vlasimsky-pohar-2017"
@@ -46,8 +46,8 @@ crons = ["17 * * * *"]
 
 [env.production.vars]
 ENVIRONMENT = "production"
-# DOPLNIT po založení nového Neon projektu (větev production → Auth → URL):
-NEON_AUTH_URL = ""
+# Neon projekt vlasimsky-pohar-2017 (crimson-dew-11328569), větev production → Better Auth
+NEON_AUTH_URL = "https://ep-lucky-voice-bhxyh079.neonauth.c-10.eu-central-1.aws.neon.tech/neondb/auth"
 OWNER_EMAIL = "marek.fikejs@gmail.com"
 AUTH_ORIGIN = "https://marekfikejs-deere81.github.io"
 # V polovině ledna 2027 přepnout na https://www.vlasimskypohar.cz
