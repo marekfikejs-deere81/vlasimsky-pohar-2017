@@ -52,4 +52,8 @@ test('„Právě teď“ bere den i čas', () => {
   assert.equal(showDstNotice([SO, NE], { day: SO, minute: 600 }), false);
   assert.equal(showDstNotice([SO, NE], { day: NE, minute: 600 }), false);
 });
+test('Devět restaurací s adresou a bezpečnými odkazy', () => {
+  assert.equal(M.tips.length, 9);
+  for (const t of M.tips) { assert.ok(t.title && t.address); assert.match(t.map, /^https:\/\//); if (t.web) assert.match(t.web, /^https:\/\//); }
+});
 test('Každý tým má obě loga', () => { for (const t of M.teams) for (const l of Object.values(t.logo)) assert.ok(existsSync(l), l); });

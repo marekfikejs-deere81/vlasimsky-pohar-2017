@@ -341,7 +341,9 @@ const pagePropozice = () => `<h2>Propozice</h2>${PROPOZICE.map((s) => `<details>
   <details><summary>Týmy a rozpis</summary><ul>${M.teams.map((t) => `<li>${esc(t.name)}</li>`).join('')}</ul><p><button data-page="program">Zobrazit program</button></p></details>`;
 const pageRodice = () => `<h2>Pro rodiče</h2><p class="closed">Rodiče prosíme, aby nevstupovali na střídačky.</p>
   <h3>Živé přenosy</h3><a class="stream" href="${esc(M.streams.vychozi)}" target="_blank" rel="noopener"><img src="loga/partneri/czechicehockey-tv.jpg" alt="CzechIceHockey.tv" width="640" height="182"><span>Odkazy na jednotlivé zápasy doplníme.<br><u>Otevřít web</u></span></a>
-  <h3>Stravování</h3><p class="note">V době výdeje obědů pro týmy bude mít restaurace na zimním stadionu výrazně sníženou kapacitu pro veřejnost. Tipy na restaurace v okolí doplníme.</p>
+  <p class="closed">V době výdeje obědů pro hráče a realizační týmy bude mít restaurace na zimním stadionu výrazně sníženou kapacitu pro veřejnost. V tu dobu doporučujeme využít ke stravování restaurace uvedené níže.</p>
+  <h3>Restaurace a tipy v okolí</h3><p><small>O Velikonocích si ověřte otevírací dobu.</small></p>
+  ${M.tips.map((t) => `<article class="card"><b>${esc(t.title)}</b><div><small>${esc(t.address)}</small></div><div class="links"><a class="maplink" href="${esc(t.map)}" target="_blank" rel="noopener">Otevřít v mapách</a>${t.web ? `<a class="maplink" href="${esc(t.web)}" target="_blank" rel="noopener">Webové stránky</a>` : ''}</div></article>`).join('')}
   <h3>Fotogalerie</h3><p>Odkaz na fotky zveřejníme po turnaji.</p>
   <h3>Kontakty</h3><p><b>Pořadatel:</b> Michal Holeš, <a href="tel:+420601155545">601 155 545</a><br><a href="mailto:michal.holes@hcvlasim.cz">michal.holes@hcvlasim.cz</a></p><p><b>Stravování:</b> Marek Fikejs, <a href="tel:+420605088308">605 088 308</a><br><a href="mailto:marek.fikejs@gmail.com">marek.fikejs@gmail.com</a></p>`;
 const PAGES = { prehled: pagePrehled, program: pageProgram, rodice: pageRodice, obedy: pageObedy, propozice: pagePropozice, mapa: () => '' };
