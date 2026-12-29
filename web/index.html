@@ -431,8 +431,9 @@ function sizeMap() {
 }
 window.addEventListener('resize', () => { navArrows(); sizeMap(); });
 function showMap(on) {
-  const w = $('mapwrap');
+  const w = $('mapwrap'), arrived = on && w.hidden;
   document.body.classList.toggle('mapmode', on); w.hidden = !on;
+  if (arrived) w.querySelector('iframe')?.contentWindow.showCup?.(); // při příchodu vždy zvýraznit účastníky turnaje
   if (on && !w.firstChild) w.innerHTML = '<iframe src="hokej-mapa/" title="Mapa hokejových klubů" allow="geolocation"></iframe>';
   if (on) requestAnimationFrame(sizeMap);
 }
