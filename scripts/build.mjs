@@ -11,7 +11,10 @@ for (const [src, dst] of [['web', '.'], ['shared', 'shared'], ['loga', 'loga']])
 const web = JSON.parse(readFileSync('config/web.json', 'utf8'));
 const publicUrl = web.customDomain ? `https://${web.customDomain}/` : web.publicUrl;
 const commit = process.env.GITHUB_SHA || 'local';
-writeFileSync(`${out}/data/public.json`, JSON.stringify(loadModel()));
+// Adresa loga nese otisk obsahu: po výměně nebo úpravě loga ho telefon stáhne znovu a nedrží staré z mezipaměti.
+const model = loadModel();
+for (const t of model.teams) for (const k of Object.keys(t.logo)) t.logo[k] += `?v=${createHash('sha256').update(readFileSync(t.logo[k])).digest('hex').slice(0, 10)}`;
+writeFileSync(`${out}/data/public.json`, JSON.stringify(model));
 writeFileSync(`${out}/config.json`, JSON.stringify({ publicUrl, apiBase: web.apiBase, builtAt: new Date().toISOString(), commit }, null, 2));
 writeFileSync(`${out}/.nojekyll`, '');
 // Moduly dostanou do adresy otisk obsahu. Bez něj by prohlížeč po nasazení spojil novou stránku se starým modulem z mezipaměti a web by se nenačetl.
