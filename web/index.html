@@ -168,6 +168,11 @@ h4.slotTime{font-family:inherit}
 .matrix td button{min-height:52px}
 .fixture{cursor:pointer}.fixture .pol b{font-size:15px}
 dd{overflow-wrap:anywhere}
+.fav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 6px}
+.fav button{min-height:44px;padding:4px 2px;font-size:13px;font-weight:650;display:flex;align-items:center;justify-content:center}
+.fav img{width:28px;height:30px;object-fit:contain}
+.fav .on{background:#e4f0fa;color:#114b83;border:2px solid #114b83;padding:3px 1px}
+.favinfo{margin:0 0 12px;font-size:13px;color:#557184}.favinfo b{color:#114b83}
 @media(max-width:400px){section{padding:14px 12px}.standings .rowteam{font-size:12.5px;gap:4px}.standings .rowteam img{width:20px;height:22px}.standings td,.standings th{font-size:13px}.standings th.n,.standings td.n{min-width:1.3em;padding-left:2px;padding-right:2px}.standings td:first-child,.standings th:first-child{padding-right:3px}}
 a{color:#114b83}
 </style>
@@ -233,13 +238,14 @@ function openMatch(id, rev) {
 }
 
 // ---------- Přehled ----------
-function banner() {
-  const n = now(), cur = currentBlock(), next = nextMatchBlock(M.blocks, n), last = M.blocks.at(-1);
+function banner(f = null) {
+  const blocks = M.blocks.filter((b) => inFilter(b, f));
+  const n = now(), cur = blockAt(blocks, n), next = nextMatchBlock(blocks, n), last = M.blocks.at(-1);
   const dst = showDstNotice(M.tournament.days, n) ? `<p class="closed">${DST_NOTICE}</p>` : '';
   const nextText = next ? `<div><small>${cur ? 'Následuje' : compareTime(n, { day: M.blocks[0].day, minute: M.blocks[0].from }) < 0 ? 'První zápas' : 'Další zápas'}: ${next.day !== n.day ? `${dayText(next.day)} ` : ''}${toHHMM(next.from)}</small><b>${vs(match(next.match))}</b></div>` : '';
   if (cur) return `${dst}<aside class="now"><strong>${cur.match ? 'Právě na ledě' : esc(cur.title)}</strong><small>${toHHMM(cur.from)}–${toHHMM(cur.to)} · podle programu</small>${cur.match ? `<div><b>${vs(match(cur.match))}</b></div>` : ''}${nextText}</aside>`;
   if (compareTime(n, { day: last.day, minute: last.to }) >= 0) return '<aside class="now"><strong>Turnaj je u konce. Děkujeme všem týmům.</strong></aside>';
-  return `${dst}<aside class="now">${nextText}</aside>`;
+  return nextText ? `${dst}<aside class="now">${nextText}</aside>` : dst;
 }
 function matrix() {
   const ids = M.teams.map((t) => t.id), T = M.table;
@@ -280,10 +286,37 @@ function fixture(m) {
   return `<div class="fixture${isLive(m) ? ' live' : ''}" data-match="${m.id}" role="button" tabindex="0"><small>Zápas č. ${m.id}${status(m) ? ` · ${status(m)}` : ''}</small>
     <div class="trow"><div class="teams">${side(m.home, 'domácí · světlé dresy')}${side(m.away, 'hosté · tmavé dresy')}</div>${m.periods.length ? `<div class="pol">${m.periods.map((p) => `<b>${score(p)}</b>`).join('<i></i>')}</div>` : '<span></span>'}${streamBtn(m)}</div></div>`;
 }
+// Oblíbený klub: nejvýš jeden. Přednost má odkaz (?tym=VLA), jinak volba uložená v telefonu.
+const FAV_KEY = 'turnaj2017.klub';
+const byCode = (c) => M.teams.find((t) => t.code === String(c || '').toUpperCase()) || null;
+let fav;
+function favTeam() {
+  if (fav === undefined) {
+    let saved = null; try { saved = localStorage.getItem(FAV_KEY); } catch {}
+    const url = new URLSearchParams(location.search).get('tym');
+    fav = (byCode(url) || (url ? null : byCode(saved)))?.code || null;
+  }
+  return byCode(fav);
+}
+function setFav(code) {
+  fav = byCode(code) && code !== fav ? code : null;
+  try { if (fav) localStorage.setItem(FAV_KEY, fav); else localStorage.removeItem(FAV_KEY); } catch {}
+  const q = new URLSearchParams(location.search); if (fav) q.set('tym', fav); else q.delete('tym');
+  const qs = q.toString().replaceAll('%3A', ':');
+  history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}#${page}`);
+  render();
+}
+function favBar(f) {
+  return `<div class="fav" role="group" aria-label="Program jen pro jeden klub"><button data-fav="" class="${f ? '' : 'on'}" aria-pressed="${!f}">Vše</button>${M.teams.map((t) => `<button data-fav="${t.code}" class="${f === t ? 'on' : ''}" aria-pressed="${f === t}" aria-label="${esc(t.name)}" title="${esc(t.name)}">${logo(t)}</button>`).join('')}</div>
+    <p class="favinfo">${f ? `Jen zápasy klubu <b>${esc(f.name)}</b>` : 'Klepni na logo a uvidíš jen program svého klubu.'}</p>`;
+}
+// S vybraným klubem zůstanou jeho zápasy a vyhlášení.
+const inFilter = (b, f) => !f || b.kind === 'ceremony' || (b.match != null && [match(b.match).home, match(b.match).away].includes(f.id));
+
 function pageProgram() {
-  const cur = currentBlock();
-  return `<h2>Program turnaje</h2>${banner()}${M.tournament.days.map((d, i) => `<h3 class="dayHead" id="den${i + 1}">${dayText(d, true)}</h3>${i ? `<p class="closed">${DST_NOTICE}</p>` : ''}
-    ${M.blocks.filter((b) => b.day === d).map((b) => {
+  const cur = currentBlock(), f = favTeam();
+  return `<h2>Program turnaje</h2>${favBar(f)}${banner(f)}${M.tournament.days.map((d, i) => `<h3 class="dayHead" id="den${i + 1}">${dayText(d, true)}</h3>${i ? `<p class="closed">${DST_NOTICE}</p>` : ''}
+    ${M.blocks.filter((b) => b.day === d && inFilter(b, f)).map((b) => {
       const c = b === cur, time = `${toHHMM(b.from)}–${toHHMM(b.to)}`, tag = c ? '<em class="nyni">PRÁVĚ TEĎ</em>' : '';
       const inner = b.match ? `<h4 class="slotTime${c ? ' current' : ''}">${time}${tag}</h4>${fixture(match(b.match))}`
         : b.kind === 'ice' ? `<p class="ice">${time} · ${esc(b.title)}${tag}</p>` : `<p class="event${c ? ' current' : ''}">${time} · ${esc(b.title)}${tag}</p>`;
@@ -351,6 +384,7 @@ function render() {
 function go(p) { page = p; history.replaceState(null, '', `${location.search}#${page}`); render(); scrollToNow(); }
 document.addEventListener('click', (e) => {
   if (e.target.closest('a[href]')) return;
+  const f = e.target.closest('[data-fav]'); if (f) { setFav(f.dataset.fav); return; }
   const p = e.target.closest('[data-page]:not(#navs)'), m = e.target.closest('[data-match]');
   if (p) go(p.dataset.page); else if (m) openMatch(Number(m.dataset.match), Boolean(m.dataset.rev));
 });

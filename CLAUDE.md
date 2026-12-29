@@ -22,7 +22,7 @@ Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs
 
 ## Etapy
 1. **Základ** – statický web, data, testy.
-2. Veřejný web: filtr týmů, Ubytování, restaurace, stažení rozpisu, PDF propozic, grafika.
+2. Veřejný web: filtr klubu v Programu (hotový, vybírá se jen jeden), Ubytování, restaurace, stažení rozpisu, PDF propozic, grafika.
 3. Backend a Admin (nový Neon, Workery `turnaj-2017-api` a `turnaj-2017-api-test`).
 4. Obědy a pošta – hotové do 20. 2. 2027.
 5. Stadion, sponzoři, tisk.
