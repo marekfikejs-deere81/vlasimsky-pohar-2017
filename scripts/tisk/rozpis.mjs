@@ -9,7 +9,7 @@ const uri=(p)=>`data:${mime[p.split('.').pop()]};base64,${readFileSync(R+p).toSt
 const L=Object.fromEntries(M.teams.map(t=>[t.id,uri(t.logo.web)]));
 const team=(id)=>M.teams.find(t=>t.id===id), match=(id)=>M.matches.find(m=>m.id===id);
 const T=(id)=>`<span class="t"><img src="${L[id]}">${team(id).name}</span>`;
-const short=(t)=>({VLA:'Vlašim',MIL:'Milevsko',VES:'Veselí n. L.',FRY:'Frýdlant',SPA:'Sparta',MBL:'Ml. Boleslav'}[t.code]);
+const short=(t)=>t.short;
 const span=(b)=>`${toHHMM(b.from)}–${toHHMM(b.to)}`;
 const cap=(s)=>s[0].toUpperCase()+s.slice(1);
 const css=`@font-face{font-family:Anton;src:url(${uri('web/fonts/anton-latin.woff2')})}@font-face{font-family:Anton;src:url(${uri('web/fonts/anton-latin-ext.woff2')});unicode-range:U+0100-02BA}
