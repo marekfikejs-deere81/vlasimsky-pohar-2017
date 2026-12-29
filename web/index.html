@@ -375,8 +375,7 @@ const pagePropozice = () => `<h2>Propozice</h2><a class="pdf" href="ke-stazeni/T
   ${s.items ? `<dl>${s.items.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${(s.text || []).map((p) => `<p>${esc(p)}</p>`).join('')}
   ${s.list ? `<ul>${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${s.ordered ? `<ol>${s.ordered.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${(s.after || []).map((p) => `<p>${esc(p)}</p>`).join('')}</details>`).join('')}
   <details><summary>Týmy a rozpis</summary><ul>${M.teams.map((t) => `<li>${esc(t.name)}</li>`).join('')}</ul><p><button data-page="program">Zobrazit program</button></p></details>`;
-const pageRodice = () => `<h2>Pro rodiče</h2><p class="closed">Rodiče prosíme, aby nevstupovali na střídačky.</p>
-  <h3>Fotogalerie turnaje</h3><article class="card"><b>Fotky z turnaje 27.–28.&nbsp;3.&nbsp;2027</b><div><small>Fotogalerie bude zveřejněna po turnaji.</small></div></article>
+const pageRodice = () => `<h2>Pro rodiče</h2><h3>Fotogalerie turnaje</h3><article class="card"><b>Fotky z turnaje 27.–28.&nbsp;3.&nbsp;2027</b><div><small>Fotogalerie bude zveřejněna po turnaji.</small></div></article>
   <h3>Živé přenosy</h3><a class="stream" href="${esc(M.streams.vychozi)}" target="_blank" rel="noopener"><img src="loga/partneri/czechicehockey-tv.jpg" alt="CzechIceHockey.tv" width="640" height="182"><span>Odkazy na jednotlivé zápasy doplníme.<br><u>Otevřít web</u></span></a>
   <p class="closed">V době výdeje obědů pro hráče a realizační týmy bude mít restaurace na zimním stadionu výrazně sníženou kapacitu pro veřejnost. V tu dobu doporučujeme využít ke stravování restaurace uvedené níže.</p>
   <h3>Restaurace a tipy v okolí</h3><p><small>O Velikonocích si ověřte otevírací dobu.</small></p>
