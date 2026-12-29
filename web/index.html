@@ -166,6 +166,18 @@ h4.slotTime{font-family:inherit}
 .dres{display:block;font-weight:500;font-size:12px}
 .when{font-weight:600;font-size:12px;line-height:1.3;color:#3d6284}
 .matrix td button{min-height:52px}
+.matrix td{border:2px solid #fff}
+.d-so,.matrix td.d-so{background:#e1eefa}.d-ne,.matrix td.d-ne{background:#ffefd0}
+.dtag{display:inline-block;border-radius:5px;padding:0 5px;font-weight:700;line-height:1.45}
+.d-so .dtag{color:#114b83}.d-ne .dtag{color:#7a4a00}
+.d-so .when{color:#114b83}.d-ne .when{color:#7a4a00}
+.d-so.today .dtag{background:#114b83;color:#fff}.d-ne.today .dtag{background:#a85500;color:#fff}
+.matrix td.today{box-shadow:inset 0 0 0 2px #114b83}.matrix td.d-ne.today{box-shadow:inset 0 0 0 2px #a85500}
+.today .when{font-weight:800}
+.matrix td.other,.k.other{background:#f6f8fa}.other .when,.other .dtag{color:#5d7386;font-weight:500}
+.matrix td.live{background:#c9f0dc;box-shadow:inset 0 0 0 2px #087858}
+.dlegend{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px;font-size:13px}
+.dlegend span.k{border-radius:7px;padding:3px 8px}
 .fixture{cursor:pointer}.fixture .pol b{font-size:15px}
 dd{overflow-wrap:anywhere}
 .fav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 6px}
@@ -247,6 +259,12 @@ function banner(f = null) {
   if (compareTime(n, { day: last.day, minute: last.to }) >= 0) return '<aside class="now"><strong>Turnaj je u konce. Děkujeme všem týmům.</strong></aside>';
   return nextText ? `${dst}<aside class="now">${nextText}</aside>` : dst;
 }
+// Barva dne; v hrací den se dnešní zápasy zvýrazní a druhý den ztlumí.
+const dayShort = (d) => (d === M.tournament.days[0] ? 'So' : 'Ne');
+function dayClass(d) {
+  const t = now().day;
+  return `d-${dayShort(d).toLowerCase()}${!M.tournament.days.includes(t) ? '' : d === t ? ' today' : ' other'}`;
+}
 function matrix() {
   const ids = M.teams.map((t) => t.id), T = M.table;
   const cell = (i, j) => {
@@ -254,10 +272,10 @@ function matrix() {
     const m = M.matches.find((x) => (x.home === i && x.away === j) || (x.home === j && x.away === i)), rev = m.away === i;
     const ps = rev ? m.periods.map(flipPeriod) : m.periods, b = blockOf(m);
     const body = ps.length ? [0, 1].map((k) => `<span class="halfcell">${ps[k] ? `<strong>${score(ps[k])}</strong><small>${periodPoints(ps[k])[0]} b.</small>` : '<strong>—</strong><small>—</small>'}</span>`).join('')
-      : `<span class="when">${b.day === M.tournament.days[0] ? 'So' : 'Ne'}<br>${toHHMM(b.from)}</span>`;
-    return `<td${isLive(m) ? ' class="live"' : ''}><button data-match="${m.id}" data-rev="${rev ? 1 : ''}" aria-label="${esc(team(i).name)} proti ${esc(team(j).name)}">${body}${isLive(m) ? '<em class="hraje">HRAJE</em>' : ''}</button></td>`;
+      : `<span class="when"><span class="dtag">${dayShort(b.day)}</span><br>${toHHMM(b.from)}</span>`;
+    return `<td class="${dayClass(b.day)}${isLive(m) ? ' live' : ''}"><button data-match="${m.id}" data-rev="${rev ? 1 : ''}" aria-label="${esc(team(i).name)} proti ${esc(team(j).name)}">${body}${isLive(m) ? '<em class="hraje">HRAJE</em>' : ''}</button></td>`;
   };
-  return `<h3>Křížová tabulka</h3><div class="matrixScroll"><table class="matrix"><tr><th>Tým</th>${ids.map((i) => `<th><span title="${esc(team(i).name)}">${logo(team(i))}</span></th>`).join('')}</tr>
+  return `<h3>Křížová tabulka</h3><div class="dlegend">${M.tournament.days.map((d) => `<span class="k ${dayClass(d)}"><span class="dtag">${dayShort(d)}</span> ${dayText(d).replace(/^\S+ /, '')}${d === now().day ? ' · <b>dnes</b>' : ''}</span>`).join('')}</div><div class="matrixScroll"><table class="matrix"><tr><th>Tým</th>${ids.map((i) => `<th><span title="${esc(team(i).name)}">${logo(team(i))}</span></th>`).join('')}</tr>
     ${ids.map((i) => `<tr><th scope="row">${rowTeam(i)}</th>${ids.map((j) => cell(i, j)).join('')}</tr>`).join('')}</table></div>
     <small class="legend">${T.started ? 'Nahoře 1. třetina, pod čarou 2. třetina, pod skóre body. První číslo patří týmu vlevo. sn = rozhodly nájezdy.' : 'Zatím den a čas zápasu. Po zápisu se tu ukáže skóre a body obou třetin.'}</small>`;
 }
