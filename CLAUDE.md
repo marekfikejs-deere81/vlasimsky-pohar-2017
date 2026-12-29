@@ -17,7 +17,7 @@ Web turnaje HC Rytíři Vlašim, 27.–28. 3. 2027. Repozitář `marekfikejs-dee
 - `tests/stare-udaje.test.js` – hlídá zbytky předchozích turnajů. Piš „třetina“, nikdy „poločas“.
 
 ## Turnaj
-6 týmů, jedna skupina, 15 zápasů, celé hřiště. Vlašim je vždy domácí (vlevo, světlé dresy): zápas č. 4 má proto oproti původnímu PDF rozpisu prohozené strany. V neděli je první Vlašim – Sparta (č. 9) a poslední Milevsko – Sparta (č. 15). První obědové okno je v oba dny 10:40–11:10. Vše Marek 29. 12. 2026, platí `data/`, ne původní PDF ani zadání. Zápas = 2 třetiny po 20 min, každá je samostatný zápas: 2 / 1 / 0, vítěz nájezdů +1. Góly z nájezdů se do skóre nepočítají. Remíza bez vítěze nájezdů = „čeká na nájezdy“, zatím 1:1.
+6 týmů, jedna skupina, 15 zápasů, celé hřiště. Vlašim je vždy domácí (vlevo, světlé dresy). Rozlosování je nové (Marek 29. 12. 2026): v sobotu 9:00 Vlašim – Milevsko, v neděli Vlašim začíná v 10:30 se Spartou. Platí `data/harmonogram.json` a `data/obedy.json`, ne původní PDF ani tabulky v zadání. Zápas = 2 třetiny po 20 min, každá je samostatný zápas: 2 / 1 / 0, vítěz nájezdů +1. Góly z nájezdů se do skóre nepočítají. Remíza bez vítěze nájezdů = „čeká na nájezdy“, zatím 1:1.
 Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs, 605 088 308.
 
 ## Etapy
