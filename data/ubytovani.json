@@ -1,8 +1,9 @@
 {
-  "_poznamka": "Ubytování hostujících týmů. Prázdné pole se na webu ukáže jako „Doplníme“. map = uložený odkaz na mapy.cz (nepovinný, jinak se hledá podle adresy). SUPERVIZORY SEM NEPSAT – repozitář je veřejný, kontakty patří jen do databáze (etapa 3).",
-  "MIL": { "name": "", "address": "", "map": "", "web": "" },
-  "VES": { "name": "", "address": "", "map": "", "web": "" },
-  "FRY": { "name": "", "address": "", "map": "", "web": "" },
-  "SPA": { "name": "", "address": "", "map": "", "web": "" },
-  "MBL": { "name": "", "address": "", "map": "", "web": "" }
+  "_poznamka": "Ubytování hostujících týmů. Prázdné pole se na webu ukáže jako „Doplníme“. map = uložený odkaz na mapy.cz (nepovinný, jinak se hledá podle adresy). SKUTEČNÉ SUPERVIZORY SEM NEPSAT – repozitář je veřejný, kontakty patří jen do databáze (etapa 3).",
+  "_ukazka": true,
+  "MIL": {"name": "Penzion Ukázka", "address": "Ukázková 1, 258 01 Vlašim", "map": "", "web": "https://example.com/mil", "supervisor": {"name": "Jan Ukázkový", "phone": "000 000 001", "email": "supervizor1@example.com"}},
+  "VES": {"name": "Hotel Vzorový", "address": "Vzorová 2, 258 01 Vlašim", "map": "", "web": "https://example.com/ves", "supervisor": {"name": "Petr Vzorový", "phone": "000 000 002", "email": "supervizor2@example.com"}},
+  "FRY": {"name": "Sporthotel Příklad", "address": "Příkladná 3, 258 01 Vlašim", "map": "", "web": "https://example.com/fry", "supervisor": {"name": "Tomáš Příkladný", "phone": "000 000 003", "email": "supervizor3@example.com"}},
+  "SPA": {"name": "Ubytovna Zkouška", "address": "Zkušební 4, 258 01 Vlašim", "map": "", "web": "https://example.com/spa", "supervisor": {"name": "Lukáš Zkušební", "phone": "000 000 004", "email": "supervizor4@example.com"}},
+  "MBL": {"name": "Apartmány Test", "address": "Testovací 5, 258 01 Vlašim", "map": "", "web": "https://example.com/mbl", "supervisor": {"name": "Martin Testovací", "phone": "000 000 005", "email": "supervizor5@example.com"}}
 }

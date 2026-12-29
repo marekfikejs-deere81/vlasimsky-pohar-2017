@@ -23,7 +23,7 @@ Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs
 
 ## Etapy
 1. **Základ** – statický web, data, testy.
-2. Veřejný web: filtr klubu v Programu (hotový, vybírá se jen jeden), Ubytování (hotové, `data/ubytovani.json`, supervizoři až z databáze), restaurace (hotové, `data/tipy.json`), Pro rodiče bez věty o nevstupování na střídačky (Marek ji zrušil 29. 12. 2026), stažení rozpisu (hotové), PDF propozic (hotové, schválené), grafika podle propozic (`web/grafika/`). Etapa čeká na Markovo schválení.
+2. Veřejný web: filtr klubu v Programu (hotový, vybírá se jen jeden), Ubytování (hotové, `data/ubytovani.json`, teď vymyšlené údaje s `_ukazka: true` – při doplnění skutečných ho odstranit i se supervizory, ti přijdou až z databáze), restaurace (hotové, `data/tipy.json`), Pro rodiče bez věty o nevstupování na střídačky (Marek ji zrušil 29. 12. 2026), stažení rozpisu (hotové), PDF propozic (hotové, schválené), grafika podle propozic (`web/grafika/`). Etapa čeká na Markovo schválení.
 3. Backend a Admin (nový Neon, Workery `turnaj-2017-api` a `turnaj-2017-api-test`).
 4. Obědy a pošta – hotové do 20. 2. 2027.
 5. Stadion, sponzoři, tisk.

@@ -392,7 +392,7 @@ function stayCard(s) {
     <dt>Web</dt><dd>${https(s.web) ? `<a href="${esc(s.web)}" target="_blank" rel="noopener">Webové stránky</a>` : later}</dd>
     <dt>Supervizor týmu</dt><dd>${S?.name ? `<b>${esc(S.name)}</b>${S.phone ? `<br><a href="tel:${esc(S.phone.replace(/\s/g, ''))}">${esc(S.phone)}</a>` : ''}${S.email ? `<br><a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}` : later}</dd></dl></article>`;
 }
-const pageUbytovani = () => `<h2>Ubytování</h2><p class="note"><b>Supervizor týmu:</b> hlavní kontakt týmu v organizačních věcech po celou dobu turnaje, člověk blízký klubu HC Rytíři Vlašim.</p>${M.stays.map(stayCard).join('')}`;
+const pageUbytovani = () => `<h2>Ubytování</h2>${M.staysSample ? '<p class="closed">Ukázkové údaje. Skutečné ubytování a kontakty doplníme.</p>' : ''}<p class="note"><b>Supervizor týmu:</b> hlavní kontakt týmu v organizačních věcech po celou dobu turnaje, člověk blízký klubu HC Rytíři Vlašim.</p>${M.stays.map(stayCard).join('')}`;
 
 // ---------- Obědy, Propozice, Pro rodiče ----------
 const pageObedy = () => `<h2>Obědy</h2><p class="closed">Objednávky spustíme 1.&nbsp;3.&nbsp;2027</p>

@@ -86,9 +86,14 @@ test('Pauzy mezi zápasy: nejméně 90 minut, nejvýš 4 hodiny', () => {
     for (let i = 1; i < B.length; i++) { const p = B[i].from - B[i - 1].to; assert.ok(p >= 90 && p <= 240, `${t.code} ${d}: ${p}`); }
   }
 });
-test('Ubytování: 5 hostujících týmů, žádné kontakty supervizorů v repozitáři', () => {
+test('Ubytování: 5 hostujících týmů, v repozitáři žádný skutečný kontakt supervizora', () => {
   assert.deepEqual(M.stays.map((s) => code(s.team)), ['MIL', 'VES', 'FRY', 'SPA', 'MBL']);
-  assert.ok(M.stays.every((s) => s.supervisor === null));
   const raw = JSON.parse(readFileSync('data/ubytovani.json', 'utf8'));
-  for (const [k, v] of Object.entries(raw)) if (k !== '_poznamka') { assert.deepEqual(Object.keys(v).sort(), ['address', 'map', 'name', 'web']); assert.doesNotMatch(JSON.stringify(v), /@|(\d{3}\s?){3}/); }
+  assert.equal(M.staysSample, Boolean(raw._ukazka));
+  for (const [k, v] of Object.entries(raw)) if (!k.startsWith('_')) {
+    const { supervisor: S, ...rest } = v;
+    assert.doesNotMatch(JSON.stringify(rest), /@|(\d{3}\s?){3}/);
+    // Supervizor smí být jen vymyšlený a jen v označené ukázce.
+    if (S) { assert.ok(raw._ukazka); assert.match(S.phone, /^000 000 00\d$/); assert.match(S.email, /@example\.com$/); }
+  }
 });
