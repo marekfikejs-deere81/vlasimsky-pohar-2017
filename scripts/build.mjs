@@ -1,5 +1,6 @@
 // Sestaví statický web do dist/. Veřejná adresa se bere jen z config/web.json.
-import { cpSync, mkdirSync, rmSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, existsSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { loadModel } from './model.mjs';
 
 const out = 'dist';
@@ -13,6 +14,12 @@ const commit = process.env.GITHUB_SHA || 'local';
 writeFileSync(`${out}/data/public.json`, JSON.stringify(loadModel()));
 writeFileSync(`${out}/config.json`, JSON.stringify({ publicUrl, apiBase: web.apiBase, builtAt: new Date().toISOString(), commit }, null, 2));
 writeFileSync(`${out}/.nojekyll`, '');
+// Moduly dostanou do adresy otisk obsahu. Bez něj by prohlížeč po nasazení spojil novou stránku se starým modulem z mezipaměti a web by se nenačetl.
+const modules = readdirSync(`${out}/shared`).filter((f) => f.endsWith('.js')).map((f) => `${out}/shared/${f}`);
+const h = createHash('sha256'); for (const f of modules) h.update(readFileSync(f));
+const v = h.digest('hex').slice(0, 10);
+for (const f of [...modules, `${out}/index.html`]) writeFileSync(f, readFileSync(f, 'utf8').replace(/(from '\.\/(?:shared\/)?[\w-]+\.js)'/g, `$1?v=${v}'`));
+if (/from '[^'?]+\.js'/.test(readFileSync(`${out}/index.html`, 'utf8'))) throw new Error('V index.html zůstal modul bez otisku.');
 if (web.customDomain) writeFileSync(`${out}/CNAME`, `${web.customDomain}\n`);
 // 404 se zobrazí na libovolné adrese, odkaz domů proto musí být úplný.
 writeFileSync(`${out}/404.html`, readFileSync(`${out}/404.html`, 'utf8').replaceAll('{{PUBLIC_URL}}', publicUrl));
