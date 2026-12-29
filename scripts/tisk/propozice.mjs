@@ -16,7 +16,7 @@ ${face('Sp',400,ls+'latin-400-normal.woff2',ls+'latin-ext-400-normal.woff2')}${f
 body{margin:0;font:400 20pt/20pt Sp;color:rgb(25,41,66)}.p{width:595.276pt;height:841.8pt;position:relative;overflow:hidden;page-break-after:always}.p:last-child{page-break-after:auto}
 .x{position:absolute;white-space:nowrap}.c{left:0;right:0;text-align:center}.h{font:400 55.6pt/55.6pt Anton}.a{font-family:Anton;font-weight:400}
 table{position:absolute;left:36pt;width:523pt;border-collapse:collapse;font-size:15pt;line-height:16pt}td{padding:0;border-bottom:.7pt solid #9db4cc;background:rgba(255,255,255,.88)}
-.tm{font:400 19pt/22pt Anton;width:88pt;padding-left:8pt;white-space:nowrap}.hm{text-align:right;width:176pt}.aw{width:176pt}.hm,.aw{font-weight:700}.lg{width:41pt;text-align:center}.lg img{width:30pt;height:30pt;object-fit:contain;display:block;margin:auto}
+.tm{font:400 19pt/22pt Anton;width:88pt;padding-left:8pt;white-space:nowrap}.hm{text-align:right;width:169pt}.aw{width:169pt}.hm,.aw{font-weight:700}.lg{width:48pt;text-align:center}.lg img{width:38pt;height:26pt;object-fit:contain;display:block;margin:auto}
 .ice td{background:rgba(222,235,247,.92);font-size:12.5pt;line-height:13pt;padding:0}.ice td:first-child,.end td:first-child{padding-left:8pt}.end td{background:rgb(25,41,66);color:#fff;font-weight:700;font-size:14pt}`;
 const x=(top,txt,st='',c='')=>`<div class="x ${c}" style="top:${top}pt;${st}">${txt}</div>`;
 const info=[['DATUM','27.–28. 3. 2027'],['MÍSTO','Zimní stadion Vlašim'],['KATEGORIE','ročník 2017 a mladší, dívky ročník 2016'],['STARTOVNÉ','9500 Kč'],['STRAVOVÁNÍ','dle ubytování, případně oběd v restauraci'],['','na ZS – objednávky od 1. 3. 2027'],['POŘADATEL','Michal Holeš, tel. 601 155 545,'],['','michal.holes@hcvlasim.cz']];
@@ -24,7 +24,7 @@ const rules=[[485.9,'hraje se na celé hokejové hřiště podle pravidel ČSLH'
 const p2=x(188,'ZÁKLADNÍ INFORMACE','','h c')+info.map(([k,v],i)=>x(277+i*20.6,`<b>${k}</b>`,'right:444pt;font-size:18pt')+x(277+i*20.6,v,'left:184.6pt;font-size:18pt')).join('')+rules.map(([t,s])=>x(t,s,'left:76.6pt')).join('');
 const cy=[263.4,353.4,443.4,534.6,624.6,715];
 const p3=x(139,'ÚČASTNÍCI','','h c')+M.teams.map((t,i)=>{const two=t.code==='VES';
-  return (i?`<img src="${logo(t)}" style="position:absolute;left:51pt;width:101pt;height:72pt;object-fit:contain;top:${cy[i]-36}pt">`:'')+x(cy[i]-(two?34:19),two?'LOKOMOTIVA<br>VESELÍ NAD LUŽNICÍ':t.name.toUpperCase(),`left:192pt;font-size:${two?29:37.9}pt;line-height:${two?34:37.9}pt`,'a')}).join('');
+  return (i?`<img src="${logo(t)}" style="position:absolute;left:48.5pt;width:106pt;height:72pt;object-fit:contain;top:${cy[i]-36}pt">`:'')+x(cy[i]-(two?34:19),two?'LOKOMOTIVA<br>VESELÍ NAD LUŽNICÍ':t.name.toUpperCase(),`left:192pt;font-size:${two?29:37.9}pt;line-height:${two?34:37.9}pt`,'a')}).join('');
 const rows=['VE SKUPINĚ SE HRAJE SYSTÉMEM KAŽDÝ S KAŽDÝM.','HRAJÍ SE VŽDY DVĚ TŘETINY PO 20 MINUTÁCH ČISTÉHO ČASU.','KAŽDÁ TŘETINA SE POČÍTÁ JAKO SAMOSTATNÝ ZÁPAS','(2 BODY ZA VÝHRU, 1 BOD ZA REMÍZU)','NÁSLEDUJÍ NÁJEZDY (3X), NÁSLEDNĚ NÁHLÁ SMRT,','KDY VÍTĚZ BERE BOD NAVÍC.'];
 const p4=x(140,'HERNÍ SYSTÉM','','h c')+x(217,'<b>JEDNA SKUPINA - ŠEST TÝMŮ</b>','','c')+M.teams.map((t,i)=>x(252+i*23,`<b>${t.name.toUpperCase()}</b>`,'font-size:19pt','c')).join('')
  +rows.map((r,i)=>x(410+i*24,r,'','c')).join('')+x(576,'PO ODEHRÁNÍ VŠECH ZÁPASŮ SE URČUJE POŘADÍ PODLE BODŮ.','','c')
