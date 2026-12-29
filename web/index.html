@@ -175,6 +175,10 @@ h4.slotTime{font-family:inherit}
 .matrix td.today{box-shadow:inset 0 0 0 2px #114b83}.matrix td.d-ne.today{box-shadow:inset 0 0 0 2px #a85500}
 .today .when{font-weight:800}
 .matrix td.other,.k.other{background:#f6f8fa}.other .when,.other .dtag{color:#5d7386;font-weight:500}
+.matrix td.done{background:#fff;border-bottom-color:#cfdce6}
+.matrix td.done button{font-size:clamp(12.5px,3.6vw,16px)}.matrix td.done small{font-size:.85em;color:#4d667b}
+.matrix .halfcell{padding:3px 0}
+.rowsum{display:block;margin-top:5px;font-weight:500;font-size:clamp(10.5px,2.9vw,13px);line-height:1.3;color:#4d667b}.rowsum>span{display:block;white-space:nowrap}.rowsum b{color:#15244a}
 .matrix td.live{background:#c9f0dc;box-shadow:inset 0 0 0 2px #087858}
 .tov{border:1px solid #d8e4ed;border-radius:12px;padding:8px;margin:8px 0}
 .tovname{display:flex;align-items:center;gap:8px;margin:0 2px 6px}.tovname img{width:26px;height:28px;object-fit:contain}
@@ -289,17 +293,18 @@ function dayClass(d) {
 }
 function matrix() {
   const ids = M.teams.map((t) => t.id), T = M.table;
+  const sum = (i) => { const r = T.rows.find((x) => x.id === i); return `<span class="rowsum"><span>Skóre ${r.periods ? `${r.goalsFor}:${r.goalsAgainst}` : '–'}</span> <span>Body <b>${r.periods ? r.points : '–'}</b></span></span>`; };
   const cell = (i, j) => {
     if (i === j) return '<td class="diag">×</td>';
     const m = M.matches.find((x) => (x.home === i && x.away === j) || (x.home === j && x.away === i)), rev = m.away === i;
     const ps = rev ? m.periods.map(flipPeriod) : m.periods, b = blockOf(m);
-    const body = ps.length ? [0, 1].map((k) => `<span class="halfcell">${ps[k] ? `<strong>${score(ps[k])}</strong><small>${periodPoints(ps[k])[0]} b.</small>` : '<strong>—</strong><small>—</small>'}</span>`).join('')
+    const body = ps.length ? [0, 1].map((k) => `<span class="halfcell">${ps[k] ? `<strong>${ps[k].home}:${ps[k].away}</strong><small>${periodPoints(ps[k])[0]} b.${ps[k].shootout ? ' sn' : ''}</small>` : '<strong>—</strong><small>—</small>'}</span>`).join('')
       : `<span class="when"><span class="dtag">${dayShort(b.day)}</span><br>${toHHMM(b.from)}</span>`;
-    return `<td class="${dayClass(b.day)}${isLive(m) ? ' live' : ''}"><button data-match="${m.id}" data-rev="${rev ? 1 : ''}" aria-label="${esc(team(i).name)} proti ${esc(team(j).name)}">${body}${isLive(m) ? '<em class="hraje">HRAJE</em>' : ''}</button></td>`;
+    return `<td class="${ps.length ? 'done' : dayClass(b.day)}${isLive(m) ? ' live' : ''}"><button data-match="${m.id}" data-rev="${rev ? 1 : ''}" aria-label="${esc(team(i).name)} proti ${esc(team(j).name)}">${body}${isLive(m) ? '<em class="hraje">HRAJE</em>' : ''}</button></td>`;
   };
   return `<h3>Křížová tabulka</h3><div class="dlegend">${M.tournament.days.map((d) => `<span class="k ${dayClass(d)}"><span class="dtag">${dayShort(d)}</span> ${dayText(d).replace(/^\S+ /, '')}${d === now().day ? ' · <b>dnes</b>' : ''}</span>`).join('')}</div><div class="matrixScroll"><table class="matrix"><tr><th>Tým</th>${ids.map((i) => `<th><span title="${esc(team(i).name)}">${logo(team(i))}</span></th>`).join('')}</tr>
-    ${ids.map((i) => `<tr><th scope="row">${rowTeam(i)}</th>${ids.map((j) => cell(i, j)).join('')}</tr>`).join('')}</table></div>
-    <small class="legend">${T.started ? 'Nahoře 1. třetina, pod čarou 2. třetina, pod skóre body. První číslo patří týmu vlevo. sn = rozhodly nájezdy.' : 'Zatím den a čas zápasu. Po zápisu se tu ukáže skóre a body obou třetin.'}</small>`;
+    ${ids.map((i) => `<tr><th scope="row">${rowTeam(i)}${sum(i)}</th>${ids.map((j) => cell(i, j)).join('')}</tr>`).join('')}</table></div>
+    <small class="legend">${T.started ? 'Nahoře 1. třetina, pod čarou 2. třetina, pod skóre body. První číslo patří týmu vlevo. sn = rozhodly nájezdy.' : 'Zatím den a čas zápasu. Po zápisu se tu ukáže skóre a body každé třetiny zvlášť.'}</small>`;
 }
 function standings() {
   const T = M.table, v = (x) => (T.started ? x : '–');
