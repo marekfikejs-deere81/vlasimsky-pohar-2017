@@ -107,6 +107,7 @@ em.hraje{display:block;font:700 10px system-ui;color:#07543c;font-style:normal;l
 .final div{display:flex;gap:6px;align-items:center}
 .final img{width:22px;height:24px;object-fit:contain}
 .card{background:#f5f9fc;border:1px solid #d8e4ed;border-radius:12px;padding:12px 14px;margin:10px 0}
+.meal .gap{display:block;font-weight:400;color:#4a6072;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}.meal .gap b{color:#15244a}.meal .gap.bad{color:#9b2c1f;font-weight:700}
 .card.live{background:#dcf4e9;border-color:#a9dcc4}
 .meal{display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:650}
 .meal img{width:28px;height:30px;object-fit:contain}
@@ -232,6 +233,7 @@ footer a{display:inline-block;background:rgba(255,255,255,.92);border-radius:8px
 
 <script type="module">
 import { PROPOZICE } from './shared/propozice.js';
+import { lunchGaps } from './shared/lunch-gaps.js';
 import { periodPoints, flipPeriod, awaitsShootout, matchFinished } from './shared/ranking.js';
 import { toHHMM, durationText, toMinutes, dayText, pragueParts, compareTime, blockAt, nextMatchBlock, showDstNotice, DST_NOTICE } from './shared/schedule.js';
 
@@ -400,9 +402,15 @@ function stayCard(s) {
 const pageUbytovani = () => `<h2>Ubytování</h2>${M.staysSample ? '<p class="closed">Ukázkové údaje. Skutečné ubytování a kontakty doplníme.</p>' : ''}<p class="note"><b>Supervizor týmu:</b> hlavní kontakt týmu v organizačních věcech po celou dobu turnaje, člověk blízký klubu HC Rytíři Vlašim.</p>${M.stays.map(stayCard).join('')}`;
 
 // ---------- Obědy, Propozice, Pro rodiče ----------
+// Odstupy se počítají z aktuálního rozpisu při každém zobrazení, po přelosování se změní samy.
+function mealGaps(t, l) {
+  const g = lunchGaps(M.blocks, M.matches, t, l);
+  if (g.collision) return '<small class="gap bad">V tu dobu hraje zápas, čas oběda upravíme.</small>';
+  return `<small class="gap">${g.before === null ? 'Před obědem nehraje' : `Od konce zápasu: <b>${durationText(g.before)}</b>`}</small><small class="gap">${g.after === null ? 'Ten den už nehraje' : `Do dalšího zápasu: <b>${durationText(g.after)}</b>`}</small>`;
+}
 const pageObedy = () => `<h2>Obědy</h2><p class="closed">Objednávky spustíme 1.&nbsp;3.&nbsp;2027</p>
   <p class="note"><b>Cena:</b> ${M.tournament.lunch.price} Kč za oběd<br><b>Menu:</b> doplníme<br><b>Uzávěrka:</b> 17.&nbsp;3.&nbsp;2027 včetně<br>Každý tým dostane vlastní odkaz k objednání. Obědy se vydávají v restauraci na zimním stadionu.</p>
-  <h3>Předběžné časy obědů</h3>${M.tournament.days.map((d) => `<h4 class="slotTime">${dayText(d)}</h4>${M.lunches.filter((l) => l.day === d).map((l) => `<div class="card"><b>${toHHMM(l.from)}–${toHHMM(l.to)}</b>${l.teams.map((t) => `<div class="meal">${logo(team(t))}<span>${esc(team(t).name)}</span></div>`).join('')}</div>`).join('')}`).join('')}
+  <h3>Předběžné časy obědů</h3>${M.tournament.days.map((d) => `<h4 class="slotTime">${dayText(d)}</h4>${M.lunches.filter((l) => l.day === d).map((l) => `<div class="card"><b>${toHHMM(l.from)}–${toHHMM(l.to)}</b>${l.teams.map((t) => `<div class="meal">${logo(team(t))}<span>${esc(team(t).name)}${mealGaps(t, l)}</span></div>`).join('')}</div>`).join('')}`).join('')}
   <h3>Kontakt</h3><p>Marek Fikejs, <a href="tel:+420605088308">605 088 308</a><br><a href="mailto:marek.fikejs@gmail.com">marek.fikejs@gmail.com</a></p>`;
 const pagePropozice = () => `<h2>Propozice</h2><a class="pdf" href="ke-stazeni/Turnaj2017_propozice.pdf" target="_blank" rel="noopener">Stáhnout propozice (PDF)</a>${PROPOZICE.map((s) => `<details><summary>${esc(s.title)}</summary>
   ${s.items ? `<dl>${s.items.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${(s.text || []).map((p) => `<p>${esc(p)}</p>`).join('')}
