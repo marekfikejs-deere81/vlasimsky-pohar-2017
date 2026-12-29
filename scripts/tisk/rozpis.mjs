@@ -28,7 +28,7 @@ footer{position:absolute;left:12mm;right:12mm;bottom:7mm;font-size:8.5pt;color:#
 .po td{height:16.5mm;font-size:10.5pt}.po td.v{line-height:1.5}.rs{table-layout:fixed}.rs th{padding:1mm 0}.rs th:first-child,.rs td:first-child{padding-left:2mm;width:27mm}.rs th,.rs td{border:.25mm solid #b9c8d6}.rs td{height:13mm}.rs .x{background:#dfe6ee}
 .ob{table-layout:fixed}.ob td{padding:2mm;vertical-align:middle;height:11mm}.ob tr.first td{border-top:.5mm solid #15244a}.ob .win{font:400 17pt Anton;white-space:nowrap}.ob .tight{background:#ffefd0;font-weight:700}`;
 const foot=(n)=>`<footer><span>HC Rytíři Vlašim · Turnaj 4. tříd · ročník 2017 · Zimní stadion Vlašim</span><span>Stav k ${new Date().toLocaleDateString('cs-CZ',{timeZone:'Europe/Prague'})} · ${n}</span></footer>`;
-const head=(t,s)=>`<header><img src="${uri('loga/web/VLA.png')}"><div><h1>${t}</h1><p>${s}</p></div><img src="${uri('loga/turnaj/turnaj.svg')}"></header>`;
+const head=(t,s)=>`<header><img src="${uri('loga/web/VLA.svg')}"><div><h1>${t}</h1><p>${s}</p></div><img src="${uri('loga/turnaj/turnaj.svg')}"></header>`;
 const page=(b)=>`<!doctype html><meta charset=utf-8><style>${css}@page{size:A4;margin:0}</style>${b}`;
 const day=(d)=>`<h2>${cap(dayText(d,true))}</h2>${d===NE?`<div class="dst">${DST_NOTICE}</div>`:''}<table class="rz"><colgroup><col style="width:12mm"><col style="width:32mm"><col style="width:71mm"><col style="width:71mm"></colgroup><tr><th class="c">Č.</th><th>Čas</th><th>Domácí (světlé dresy)</th><th>Hosté (tmavé dresy)</th></tr>${M.blocks.filter(b=>b.day===d).map(b=>{
   if(b.match){const m=match(b.match);return `<tr><td class="c b">${m.id}</td><td class="b">${span(b)}</td><td>${T(m.home)}</td><td>${T(m.away)}</td></tr>`}
