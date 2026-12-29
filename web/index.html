@@ -12,7 +12,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:#edf3f7;color:#152e48;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:530px;margin:auto;background:#fff;min-height:100vh;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
-header{position:relative;background:#15244a;color:#fff;padding:16px 16px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;border-bottom:5px solid #3d8fd1;text-align:left}
+header{position:relative;background:#15244a;color:#fff;padding:16px 16px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;border-bottom:5px solid #3d8fd1;text-align:center}
 .gear{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}.gear svg{width:15px;height:15px}
 
 header .home{border:0;padding:0;background:none;cursor:pointer;border-radius:8px;flex:none;line-height:0}
@@ -157,6 +157,7 @@ footer a,footer button{color:#124f83;background:none;border:0;padding:4px 6px;mi
 @font-face{font-family:Anton;src:url(fonts/anton-latin-ext.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F}
 header h1,h2,.dayHead{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em;text-transform:uppercase}
 header h1{font-size:30px}
+@media(max-width:400px){header h1{font-size:27px}}
 h2{color:#15244a;font-size:28px}
 .dayHead{font-size:21px;color:#15244a;margin:26px 0 6px;scroll-margin-top:8px}
 h4.slotTime{font-family:inherit}
@@ -175,7 +176,8 @@ a{color:#114b83}
 <main>
   <header>
     <button class="home" data-page="prehled" aria-label="Na úvod – Přehled" title="Na úvod"><img src="loga/web/VLA.png" alt="HC Rytíři Vlašim"></button>
-    <div><small>HC RYTÍŘI VLAŠIM · ROČNÍK 2017</small><h1>Turnaj 4. tříd</h1><div>27.–28.&nbsp;3.&nbsp;2027 · Zimní stadion Vlašim</div></div>
+    <div><small>HC RYTÍŘI VLAŠIM · ROČNÍK 2017</small><h1>Turnaj 4. tříd</h1><div>27.–28.&nbsp;3.&nbsp;2027</div></div>
+    <a class="home" href="admin.html" aria-label="Pořadatel – přihlášení do Adminu" title="Pořadatel (Admin)"><img src="loga/turnaj/turnaj.svg" alt="Turnaj 4. tříd, HC Rytíři Vlašim"></a>
   </header>
   <div class="status"><span>Předběžný program</span><span>Výsledky se zobrazí v den turnaje</span></div>
   <section id="panel"><p>Načítání turnaje…</p></section>

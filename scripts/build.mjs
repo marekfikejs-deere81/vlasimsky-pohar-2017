@@ -17,5 +17,5 @@ if (web.customDomain) writeFileSync(`${out}/CNAME`, `${web.customDomain}\n`);
 // 404 se zobrazí na libovolné adrese, odkaz domů proto musí být úplný.
 writeFileSync(`${out}/404.html`, readFileSync(`${out}/404.html`, 'utf8').replaceAll('{{PUBLIC_URL}}', publicUrl));
 
-for (const f of ['index.html', '404.html', 'soukromi.html', 'hokej-mapa/index.html', 'data/public.json']) if (!existsSync(`${out}/${f}`)) throw new Error(`Chybí ${f} v buildu`);
+for (const f of ['index.html', '404.html', 'admin.html', 'soukromi.html', 'hokej-mapa/index.html', 'data/public.json']) if (!existsSync(`${out}/${f}`)) throw new Error(`Chybí ${f} v buildu`);
 console.log(`Build hotov → ${out}/ (${publicUrl}, commit ${commit.slice(0, 7)})`);
