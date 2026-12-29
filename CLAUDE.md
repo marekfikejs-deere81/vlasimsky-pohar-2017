@@ -22,6 +22,13 @@ Web turnaje HC Rytíři Vlašim, 27.–28. 3. 2027. Repozitář `marekfikejs-dee
 6 týmů, jedna skupina, 15 zápasů, celé hřiště. Vlašim je vždy domácí (vlevo, světlé dresy). Rozlosování je nové (Marek 29. 12. 2026): v sobotu 9:00 Vlašim – Milevsko, první zápasy ostatních podle dojezdu (Sparta, Veselí, Boleslav, Frýdlant), v neděli Vlašim začíná v 10:30 se Spartou. Platí `data/harmonogram.json` a `data/obedy.json`, ne původní PDF ani tabulky v zadání. Zápas = 2 třetiny po 20 min, každá je samostatný zápas: 2 / 1 / 0, vítěz nájezdů +1. Góly z nájezdů se do skóre nepočítají. Remíza bez vítěze nájezdů = „čeká na nájezdy“, zatím 1:1.
 Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs, 605 088 308.
 
+## Posuny programu (Marek 29. 12. 2026, udělat v etapě 3, stadion v etapě 5)
+- Tlačítko „Zápas skončil teď“: Admin sám spočítá rozdíl proti plánu, dřív i později. Při dřívějším konci se zeptá: A) posunout celý zbytek dne (úprava ledu zůstane 15 min a hned začne další zápas), nebo B) jen prodloužit následující blok, zbytek dne i obědy beze změny. Při pozdějším konci se posune celý zbytek dne.
+- Vedle toho ruční posun od vybraného místa o přesný počet minut (+/−).
+- Posun platí vždy jen pro daný den, sobota nesmí pohnout nedělí. Proběhlé bloky a zahájené obědy se nemění.
+- Když se posouvá program, posouvají se i obědy, ale Admin se na to vždy nejdřív zeptá. Upozorní, když týmu zbude po obědě do zápasu méně než 50 minut.
+- Před potvrzením náhled starých a nových časů, dotčené týmy a kdo ten den ještě nehrál. Vrátit zpět a zápis do Historie. Web i stadion převezmou nové časy samy.
+
 ## Etapy
 1. **Základ** – statický web, data, testy.
 2. Veřejný web: filtr klubu v Programu (hotový, vybírá se jen jeden, volba se neukládá: nové načtení ukáže vždy všechny kluby), Ubytování (hotové, `data/ubytovani.json`, teď vymyšlené údaje s `_ukazka: true` – při doplnění skutečných ho odstranit i se supervizory, ti přijdou až z databáze), restaurace (hotové, `data/tipy.json`), Pro rodiče bez věty o nevstupování na střídačky (Marek ji zrušil 29. 12. 2026), stažení rozpisu (hotové), PDF propozic (hotové, schválené), grafika podle propozic (`web/grafika/`). Etapa čeká na Markovo schválení.
