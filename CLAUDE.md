@@ -15,6 +15,7 @@ Web turnaje HC Rytíři Vlašim, 27.–28. 3. 2027. Repozitář `marekfikejs-dee
 - `shared/ranking.js` – bodování a pořadí. Kritéria jsou v `TIE_CRITERIA`, bere je výpočet i propozice. Schválil Marek 29. 12. 2026.
 - `scripts/tisk/vytvor.py` – vytvoří PDF propozic a rozpisu do `web/ke-stazeni/`. Po každé změně týmů, rozpisu nebo kritérií ho spusť, jinak neprojde test.
 - `shared/schedule.js` – časy vždy den + minuta v Europe/Prague. Nikdy pevný posun od UTC (v noci na 28. 3. začíná letní čas).
+- `web/hokej-mapa/` – výchozí zvýraznění „Turnaj 4. tříd 2027“ bere týmy z `data/public.json` a páruje je s klubem na mapě podle `name` (výjimky v `web/hokej-mapa/data/aliases.json`, hlídá test). Až v etapě 3 budou týmy z API, přepnout i `loadCup()` v mapě.
 - `tests/stare-udaje.test.js` – hlídá zbytky předchozích turnajů. Piš „třetina“, nikdy „poločas“.
 
 ## Turnaj

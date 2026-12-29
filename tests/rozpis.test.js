@@ -97,3 +97,11 @@ test('Ubytování: 5 hostujících týmů, v repozitáři žádný skutečný ko
     if (S) { assert.ok(raw._ukazka); assert.match(S.phone, /^000 000 00\d$/); assert.match(S.email, /@example\.com$/); }
   }
 });
+test('Mapa klubů: každý tým turnaje má svůj klub na mapě (jinak doplň web/hokej-mapa/data/aliases.json)', () => {
+  const html = readFileSync('web/hokej-mapa/index.html', 'utf8');
+  const clubs = JSON.parse(html.match(/^const CLUBS=(\[.*\]);$/m)[1]);
+  const alias = JSON.parse(readFileSync('web/hokej-mapa/data/aliases.json', 'utf8'));
+  const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const found = M.teams.map((t) => { const c = clubs.find((x) => x.id === alias[t.name]) || clubs.find((x) => norm(x.n) === norm(t.name)); assert.ok(c, `${t.name} není na mapě klubů`); return c.id; });
+  assert.equal(new Set(found).size, M.teams.length);
+});

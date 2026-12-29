@@ -767,6 +767,9 @@ h2{font:700 15px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;
   .rg label{font-size:12.5px}
   .rg output{font-size:12px}
 }
+.hl{margin:12px 0 0} .yrs{flex-wrap:wrap}
+.oppinfo{align-items:flex-start;line-height:1.35} .oppinfo .dot{margin-top:2px} .oppinfo b{color:var(--ink)}
+@media (max-width:760px){.hl{font-size:12px;margin-top:8px}}
 /* uvnitř webu poháru (iframe) – hlavičku má web, vlastní nadpis je zbytečný */
 html.embed h1{display:none}
 html.embed .ctry{margin-top:0}
@@ -777,8 +780,9 @@ html.embed .ctry{margin-top:0}
 <aside id="panel">
   <div>
     <h1>Hokejové kluby</h1>
-    <div class="ctry" id="ctry">Vyber:</div>
-    <div class="yrs" id="yrs">Ročník:</div>
+    <div class="ctry" id="ctry">Země:</div>
+    <h2 class="hl">Zvýraznit kluby</h2>
+    <div class="yrs" id="yrs"></div>
     <p class="oppinfo"><span class="dot opp"></span><span id="oppinfo"></span></p>
     <p class="sub" id="sub"></p>
   </div>
@@ -1665,20 +1669,40 @@ const ctry=document.getElementById('ctry');
 COUNTRIES.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='flag';b.title=c.name;b.setAttribute('aria-label',c.name);b.dataset.cc=c.cc;b.innerHTML=c.flag;
   b.addEventListener('click',()=>{if(sel.has(c.cc)){if(sel.size===1)return;sel.delete(c.cc)}else sel.add(c.cc);
     update(true)});ctry.appendChild(b)});
-// ročník
+// zvýraznění: účastníci turnaje (výchozí při každém načtení), nebo soupeři ročníku ve svazové soutěži
 const YEARS=['2019','2018','2017'];
-let year='2017'; // výchozí ročník při každém načtení
+let year='turnaj';
+// účastníci se berou z dat webu poháru (týmy → klub na mapě podle názvu, výjimky v data/aliases.json);
+// změna týmu v poháru se tak na mapě projeví sama
+let CUP=null; // {label, when, teams:[{short, club}]}
+const cnorm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function loadCup(){
+  const j=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
+  Promise.all([j('../data/public.json'),j('data/aliases.json')]).then(([m,al])=>{
+    const by=new Map(CLUBS.map(c=>[cnorm(c.n),c])),ids=new Map(CLUBS.map(c=>[c.id,c]));
+    const [a,b]=[m.tournament.days[0],m.tournament.days.at(-1)].map(d=>d.split('-').map(Number));
+    CUP={label:`${m.tournament.name.split(' · ')[0]} ${a[0]}`,when:`${a[2]}.${a[1]===b[1]?'':` ${a[1]}.`}–${b[2]}. ${b[1]}. ${b[0]}`,
+      teams:m.teams.map(t=>({short:t.short,club:ids.get(al[t.name])||by.get(cnorm(t.name))||null}))};
+    CUP.teams.forEach(t=>{if(t.club)sel.add(t.club.cc)});
+    yrs.querySelector('[data-y=turnaj]').textContent=CUP.label;update(false);applyYear();
+  }).catch(()=>{CUP={teams:[]};applyYear()});
+}
 const yrs=document.getElementById('yrs');
-YEARS.forEach(y=>{const b=document.createElement('button');b.type='button';b.className='yr';b.textContent=y;b.dataset.y=y;
+['turnaj',...YEARS].forEach(y=>{const b=document.createElement('button');b.type='button';b.className='yr';b.textContent=y==='turnaj'?'Turnaj 4. tříd 2027':y;b.dataset.y=y;
+  if(y!=='turnaj')b.setAttribute('aria-label','Ročník '+y);
   b.addEventListener('click',()=>{year=y;applyYear()});yrs.appendChild(b)});
 let OPP={};
 function applyYear(){
   yrs.querySelectorAll('.yr').forEach(b=>b.setAttribute('aria-pressed',b.dataset.y===year));
-  const Y=(GAMES.years||{})[year]||{games:[]};OPP={};
+  const cup=year==='turnaj',Y=(GAMES.years||{})[year]||{games:[]};OPP={};
   Y.games.forEach(g=>(OPP[g.club]=OPP[g.club]||[]).push(g));
-  CLUBS.forEach(c=>{if(c.typ!=='own'){c.typ=OPP[c.id]?'opp':'other'}});
+  const inCup=new Set(cup&&CUP?CUP.teams.map(t=>t.club&&t.club.id):[]);
+  CLUBS.forEach(c=>{if(c.typ!=='own'){c.typ=OPP[c.id]||inCup.has(c.id)?'opp':'other'}});
   const n=Object.keys(OPP).length;
-  document.getElementById('oppinfo').textContent=`Soupeři ročníku ${year}${Y.label?' ('+Y.label+')':''} v soutěži 2026/27: ${n} klubů`+(GAMES.updated?` · aktualizováno ${new Date(GAMES.updated).toLocaleDateString('cs-CZ')}`:'');
+  document.getElementById('oppinfo').innerHTML=cup
+    ?(!CUP?'Načítám účastníky turnaje…':!CUP.teams.length?'Účastníky turnaje se nepodařilo načíst.'
+      :`<b>Účastníci turnaje ${esc(CUP.when)}:</b> ${CUP.teams.filter(t=>!t.club||t.club.typ!=='own').map(t=>esc(t.short)).join(', ')}`)
+    :`Zvýrazněné kluby hrají s <b>ročníkem ${year}</b>${Y.label?' ('+esc(Y.label)+')':''} svazové zápasy v sezóně <b>2026/2027</b>: ${n} klubů`+(GAMES.updated?` · aktualizováno ${new Date(GAMES.updated).toLocaleDateString('cs-CZ')}`:'');
   applyFilter();
 }
 function person(name,role,t,e){
@@ -1687,7 +1711,7 @@ function person(name,role,t,e){
 }
 function popup(c){
   let h=`<div class="pp">`;
-  if(c.typ==='opp') h+=`<span class="tag opp">Soupeř ročníku ${year}</span>`;
+  if(c.typ==='opp') h+=`<span class="tag opp">${year==='turnaj'?'Účastník turnaje':'Soupeř ročníku '+year}</span>`;
   if(c.typ==='own') h+=`<span class="tag own">Náš klub</span>`;
   h+=`<h3>${esc(c.n)}</h3>`+(c.off?`<p class="meta" style="margin:0 0 4px">${esc(c.off)}</p>`:'')+(c.typ!=='own'?`<p class="drive">Dojezd z Vlašimi: ${fmtMin(c.min)} · ${String(c.km).replace('.',',')} km</p>`:'')+`<p class="meta">${esc(c.a)}<br>${esc(c.k)}</p>`;
   if(c.w) h+=`<div><a href="${esc(c.w)}" target="_blank" rel="noopener">${esc(c.w.replace(/^https?:\/\//,'').replace(/\/$/,''))}</a></div>`;
@@ -1777,7 +1801,7 @@ res.addEventListener('click',e=>{const b=e.target.closest('button');if(b){res.in
 const qclr=document.getElementById('qclr');
 q.addEventListener('input',()=>{qclr.hidden=!q.value});
 qclr.addEventListener('click',()=>{q.value='';qclr.hidden=true;res.innerHTML='';q.focus()});
-update(true);applyYear();
+update(true);applyYear();loadCup();
 // export do Excelu – kluby aktuálně zobrazené (vybrané země + filtr dojezdu)
 function visibleClubs(){const tm=+rMin.value,tk=+rKm.value;
   return CLUBS.filter(c=>shown(c)&&(c.typ==='own'||((tm>=MAXMIN||c.min<=tm)&&(tk>=MAXKM||c.km<=tk))))
@@ -1787,10 +1811,10 @@ const CN={cz:'Česko',sk:'Slovensko',at:'Rakousko',de:'Německo',pl:'Polsko',hu:
 document.getElementById('xls').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;const lbl=b.textContent;b.textContent='Připravuji…';
   try{await loadXLSX();
     const rows=visibleClubs().map(c=>{const p=c.c||[];const gs=OPP[c.id]||[];const r={'Země':CN[c.cc]||c.cc,'Název klubu':c.n,'Oficiální název':c.off||'','Kraj / region':c.k,'Adresa':c.a,'Web':c.w||'',
-      [`Soupeř ročníku ${year}`]:c.typ==='own'?'náš klub':(gs.length?'ano':''),
+      [year==='turnaj'?'Účastník turnaje':`Soupeř ročníku ${year}`]:c.typ==='own'?'náš klub':(c.typ==='opp'?'ano':''),
       'Dojezd z Vlašimi (min)':c.typ==='own'?0:c.min,'Dojezd z Vlašimi (km)':c.typ==='own'?0:c.km,'GPS šířka':c.lat,'GPS délka':c.lng};
       [0,1].forEach(i=>{const x=p[i]||{};r[`Kontakt ${i+1}`]=x.n||'';r[`Funkce ${i+1}`]=x.r||'';r[`Telefon ${i+1}`]=x.t||'';r[`E-mail ${i+1}`]=x.e||''});
-      r[`Zápasy s Vlašimí (ročník ${year})`]=gs.map(g=>`${g.d} ${g.ha==='doma'?'Vlašim doma':'Vlašim venku'}${g.x?' ('+g.x+')':''}`).join('; ');
+      if(year!=='turnaj')r[`Zápasy s Vlašimí (ročník ${year})`]=gs.map(g=>`${g.d} ${g.ha==='doma'?'Vlašim doma':'Vlašim venku'}${g.x?' ('+g.x+')':''}`).join('; ');
       return r});
     const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]||{}).map(k=>({wch:Math.min(45,Math.max(10,k.length+2,...rows.map(r=>String(r[k]??'').length)))}));
     ws['!autofilter']={ref:ws['!ref']};
