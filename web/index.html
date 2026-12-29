@@ -223,7 +223,7 @@ footer a{display:inline-block;background:rgba(255,255,255,.92);border-radius:8px
     <div><small>HC RYTÍŘI VLAŠIM · ROČNÍK 2017</small><h1>Turnaj 4. tříd</h1><div>27.–28.&nbsp;3.&nbsp;2027</div></div>
     <a class="home" href="admin.html" aria-label="Pořadatel – přihlášení do Adminu" title="Pořadatel (Admin)"><img src="loga/turnaj/turnaj.svg" alt="Turnaj 4. tříd, HC Rytíři Vlašim"></a>
   </header>
-  <div class="status"><span>Předběžný program</span><span>Výsledky se zobrazí v den turnaje</span></div>
+  <div class="status"><span>Pevný časový rozpis</span><span>Výsledky se zobrazí v den turnaje</span></div>
   <section id="panel"><p>Načítání turnaje…</p></section>
   <div id="mapwrap" hidden></div>
   <footer><img class="sticks" src="grafika/hokejky.svg" alt="" width="34" height="34"><a href="soukromi.html">Ochrana údajů</a></footer>
@@ -344,24 +344,16 @@ function fixture(m) {
   return `<div class="fixture${isLive(m) ? ' live' : ''}" data-match="${m.id}" role="button" tabindex="0"><small>Zápas č. ${m.id}${status(m) ? ` · ${status(m)}` : ''}</small>
     <div class="trow"><div class="teams">${side(m.home, 'domácí · světlé dresy')}${side(m.away, 'hosté · tmavé dresy')}</div>${m.periods.length ? `<div class="pol">${m.periods.map((p) => `<b>${score(p)}</b>`).join('<i></i>')}</div>` : '<span></span>'}${streamBtn(m)}</div></div>`;
 }
-// Oblíbený klub: nejvýš jeden. Přednost má odkaz (?tym=VLA), jinak volba uložená v telefonu.
-const FAV_KEY = 'turnaj2017.klub';
+// Vybraný klub: nejvýš jeden a jen do zavření nebo obnovení stránky. Nové načtení ukáže vždy všechny kluby (Marek 29. 12. 2026).
 const byCode = (c) => M.teams.find((t) => t.code === String(c || '').toUpperCase()) || null;
-let fav;
-function favTeam() {
-  if (fav === undefined) {
-    let saved = null; try { saved = localStorage.getItem(FAV_KEY); } catch {}
-    const url = new URLSearchParams(location.search).get('tym');
-    fav = (byCode(url) || (url ? null : byCode(saved)))?.code || null;
-  }
-  return byCode(fav);
+let fav = null;
+try { localStorage.removeItem('turnaj2017.klub'); } catch {} // úklid dřívější uložené volby
+if (new URLSearchParams(location.search).has('tym')) { // a dřívějšího parametru v adrese
+  const u = new URL(location.href); u.searchParams.delete('tym'); history.replaceState(null, '', u);
 }
+const favTeam = () => byCode(fav);
 function setFav(code) {
   fav = byCode(code) && code !== fav ? code : null;
-  try { if (fav) localStorage.setItem(FAV_KEY, fav); else localStorage.removeItem(FAV_KEY); } catch {}
-  const q = new URLSearchParams(location.search); if (fav) q.set('tym', fav); else q.delete('tym');
-  const qs = q.toString().replaceAll('%3A', ':');
-  history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}#${page}`);
   render();
 }
 function favBar(f) {
@@ -410,7 +402,7 @@ function mealGaps(t, l) {
 }
 const pageObedy = () => `<h2>Obědy</h2><p class="closed">Objednávky spustíme 1.&nbsp;3.&nbsp;2027</p>
   <p class="note"><b>Cena:</b> ${M.tournament.lunch.price} Kč za oběd<br><b>Menu:</b> doplníme<br><b>Uzávěrka:</b> 17.&nbsp;3.&nbsp;2027 včetně<br>Každý tým dostane vlastní odkaz k objednání. Obědy se vydávají v restauraci na zimním stadionu.</p>
-  <h3>Předběžné časy obědů</h3>${M.tournament.days.map((d) => `<h4 class="slotTime">${dayText(d)}</h4>${M.lunches.filter((l) => l.day === d).map((l) => `<div class="card"><b>${toHHMM(l.from)}–${toHHMM(l.to)}</b>${l.teams.map((t) => `<div class="meal">${logo(team(t))}<span>${esc(team(t).name)}${mealGaps(t, l)}</span></div>`).join('')}</div>`).join('')}`).join('')}
+  <h3>Časy obědů</h3>${M.tournament.days.map((d) => `<h4 class="slotTime">${dayText(d)}</h4>${M.lunches.filter((l) => l.day === d).map((l) => `<div class="card"><b>${toHHMM(l.from)}–${toHHMM(l.to)}</b>${l.teams.map((t) => `<div class="meal">${logo(team(t))}<span>${esc(team(t).name)}${mealGaps(t, l)}</span></div>`).join('')}</div>`).join('')}`).join('')}
   <h3>Kontakt</h3><p>Marek Fikejs, <a href="tel:+420605088308">605 088 308</a><br><a href="mailto:marek.fikejs@gmail.com">marek.fikejs@gmail.com</a></p>`;
 const pagePropozice = () => `<h2>Propozice</h2><a class="pdf" href="ke-stazeni/Turnaj2017_propozice.pdf" target="_blank" rel="noopener">Stáhnout propozice (PDF)</a>${PROPOZICE.map((s) => `<details><summary>${esc(s.title)}</summary>
   ${s.items ? `<dl>${s.items.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${(s.text || []).map((p) => `<p>${esc(p)}</p>`).join('')}
