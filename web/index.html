@@ -181,6 +181,7 @@ h4.slotTime{font-family:inherit}
 .tovdays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tovdays>div{border-radius:8px;padding:5px 6px}
 .tovdays>.today{box-shadow:inset 0 0 0 2px #114b83}.tovdays>.d-ne.today{box-shadow:inset 0 0 0 2px #a85500}.tovdays>.other{background:#f6f8fa}
 .tovdays button{display:flex;align-items:center;gap:5px;width:100%;min-height:32px;padding:2px 0;border:0;background:none;color:#152e48;font-size:14px;text-align:left;white-space:nowrap}
+.pause{font-size:12px;line-height:1.2;color:#4a6378;border-left:2px solid #9db4cc;margin:0 0 0 7px;padding:3px 0 3px 8px}
 .tovdays button.live{background:#c9f0dc;border-radius:6px}.tovdays button b{min-width:39px;font-variant-numeric:tabular-nums}
 @media(max-width:400px){.tov{padding:7px 6px}.tovdays{gap:4px}.tovdays>div{padding:5px}.tovdays button{font-size:13px;gap:4px}.tovdays button b{min-width:36px}}
 .dh-d,.dh-h{display:inline-block;width:18px;height:18px;border-radius:5px;font:700 11px/16px system-ui;text-align:center;border:1px solid #15244a;flex:none}.dh-d{background:#fff;color:#15244a}.dh-h{background:#15244a;color:#fff}
@@ -215,7 +216,7 @@ a{color:#114b83}
 <script type="module">
 import { PROPOZICE } from './shared/propozice.js';
 import { periodPoints, flipPeriod, awaitsShootout, matchFinished } from './shared/ranking.js';
-import { toHHMM, toMinutes, dayText, pragueParts, compareTime, blockAt, nextMatchBlock, showDstNotice, DST_NOTICE } from './shared/schedule.js';
+import { toHHMM, durationText, toMinutes, dayText, pragueParts, compareTime, blockAt, nextMatchBlock, showDstNotice, DST_NOTICE } from './shared/schedule.js';
 
 const TABS = [['prehled', 'Přehled'], ['program', 'Program'], ['rodice', 'Pro rodiče'], ['obedy', 'Obědy'], ['propozice', 'Propozice'], ['mapa', 'Mapa klubů']];
 const $ = (id) => document.getElementById(id);
@@ -296,12 +297,13 @@ function standings() {
 // Zápasy každého týmu: čas, domácí/hosté, soupeř. Klepnutí otevře detail zápasu.
 function teamOverview() {
   const days = M.tournament.days, cur = currentBlock();
-  const list = (t, d) => M.blocks.filter((b) => b.day === d && b.match && inFilter(b, t)).map((b) => {
+  const list = (t, d) => M.blocks.filter((b) => b.day === d && b.match && inFilter(b, t)).map((b, i, all) => {
+    const pause = i ? `<div class="pause">pauza ${durationText(b.from - all[i - 1].to)}</div>` : '';
     const m = match(b.match), home = m.home === t.id, opp = team(home ? m.away : m.home);
-    return `<button data-match="${m.id}" data-rev="${home ? '' : 1}" class="${b === cur && isLive(m) ? 'live' : ''}" aria-label="${toHHMM(b.from)} ${home ? 'domácí' : 'hosté'} proti ${esc(opp.name)}"><b>${toHHMM(b.from)}</b><i class="${home ? 'dh-d' : 'dh-h'}">${home ? 'D' : 'H'}</i><span>${esc(opp.short)}</span></button>`;
+    return `${pause}<button data-match="${m.id}" data-rev="${home ? '' : 1}" class="${b === cur && isLive(m) ? 'live' : ''}" aria-label="${toHHMM(b.from)} ${home ? 'domácí' : 'hosté'} proti ${esc(opp.name)}"><b>${toHHMM(b.from)}</b><i class="${home ? 'dh-d' : 'dh-h'}">${home ? 'D' : 'H'}</i><span>${esc(opp.short)}</span></button>`;
   }).join('');
   return `<h3>Přehled podle týmů</h3>${M.teams.map((t) => `<div class="tov"><div class="tovname">${logo(t)}<b>${esc(t.name)}</b></div><div class="tovdays">${days.map((d) => `<div class="${dayClass(d)}"><small class="dtag">${dayShort(d)}</small>${list(t, d)}</div>`).join('')}</div></div>`).join('')}
-    <small class="legend"><i class="dh-d">D</i> domácí, světlé dresy · <i class="dh-h">H</i> hosté, tmavé dresy</small>`;
+    <small class="legend"><i class="dh-d">D</i> domácí, světlé dresy · <i class="dh-h">H</i> hosté, tmavé dresy<br>Pauza = od konce zápasu do začátku dalšího.</small>`;
 }
 const pagePrehled = () => `<h2>Výsledky</h2>${banner()}${matrix()}${standings()}${teamOverview()}`;
 

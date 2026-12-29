@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { loadModel } from '../scripts/model.mjs';
 import { lunchGaps } from '../shared/lunch-gaps.js';
-import { blockAt, nextMatchBlock, pragueInstant, pragueParts, pragueText, showDstNotice, toHHMM } from '../shared/schedule.js';
+import { blockAt, nextMatchBlock, pragueInstant, pragueParts, pragueText, showDstNotice, toHHMM, durationText } from '../shared/schedule.js';
 
 const M = loadModel();
 const [SO, NE] = M.tournament.days;
@@ -78,4 +78,11 @@ test('PDF ke stažení odpovídají aktuálním datům (jinak spusť scripts/tis
   for (const f of ['data/tymy.json', 'data/harmonogram.json', 'shared/ranking.js']) h.update(readFileSync(f));
   assert.equal(JSON.parse(readFileSync('web/ke-stazeni/otisk.json', 'utf8')).data, h.digest('hex'));
   for (const f of ['propozice', 'rozpis_zapasu']) assert.ok(existsSync(`web/ke-stazeni/Turnaj2017_${f}.pdf`));
+});
+test('Pauzy mezi zápasy: nejméně 90 minut, nejvýš 4 hodiny', () => {
+  assert.deepEqual([45, 90, 165, 240].map(durationText), ['45 min', '1 h 30 min', '2 h 45 min', '4 h']);
+  for (const t of M.teams) for (const d of [SO, NE]) {
+    const B = M.blocks.filter((b) => { const m = b.day === d && b.match && M.matches.find((x) => x.id === b.match); return m && (m.home === t.id || m.away === t.id); });
+    for (let i = 1; i < B.length; i++) { const p = B[i].from - B[i - 1].to; assert.ok(p >= 90 && p <= 240, `${t.code} ${d}: ${p}`); }
+  }
 });

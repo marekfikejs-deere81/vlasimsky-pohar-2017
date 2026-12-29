@@ -28,6 +28,9 @@ export function pragueInstant(day, minute) {
 /** „2027-03-01T00:00“ (pražský čas bez posunu) → okamžik. */
 export const pragueText = (s) => { const [d, t] = s.split('T'); return pragueInstant(d, toMinutes(t)); };
 
+/** Délka v minutách jako „45 min“, „2 h 45 min“ nebo „4 h“. */
+export const durationText = (min) => [Math.floor(min / 60) ? `${Math.floor(min / 60)} h` : '', min % 60 ? `${min % 60} min` : ''].filter(Boolean).join(' ') || '0 min';
+
 const DAY_NAMES = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
 export function dayText(iso, withYear = false) {
   const [y, m, d] = iso.split('-').map(Number);
