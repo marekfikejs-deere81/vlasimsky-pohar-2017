@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { loadModel } from '../scripts/model.mjs';
 import { lunchGaps } from '../shared/lunch-gaps.js';
 import { blockAt, nextMatchBlock, pragueInstant, pragueParts, pragueText, showDstNotice, toHHMM } from '../shared/schedule.js';
@@ -72,3 +73,9 @@ test('Devět restaurací s adresou a bezpečnými odkazy', () => {
   for (const t of M.tips) { assert.ok(t.title && t.address); assert.match(t.map, /^https:\/\//); if (t.web) assert.match(t.web, /^https:\/\//); }
 });
 test('Každý tým má obě loga', () => { for (const t of M.teams) for (const l of Object.values(t.logo)) assert.ok(existsSync(l), l); });
+test('PDF ke stažení odpovídají aktuálním datům (jinak spusť scripts/tisk/vytvor.py)', () => {
+  const h = createHash('sha256');
+  for (const f of ['data/tymy.json', 'data/harmonogram.json', 'shared/ranking.js']) h.update(readFileSync(f));
+  assert.equal(JSON.parse(readFileSync('web/ke-stazeni/otisk.json', 'utf8')).data, h.digest('hex'));
+  for (const f of ['propozice', 'rozpis_zapasu']) assert.ok(existsSync(`web/ke-stazeni/Turnaj2017_${f}.pdf`));
+});

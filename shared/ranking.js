@@ -1,7 +1,7 @@
 // Jediná implementace bodování a pořadí. Čisté funkce bez závislostí.
 // Třetina = { home, away, shootout: 'home' | 'away' | null }. V poli jsou jen ZAPSANÉ třetiny (nezapsaná není 0:0).
 
-/** Kritéria při rovnosti bodů. Z tohoto pole bere pořadí výpočet i text propozic. Prozatím schválená. */
+/** Kritéria při rovnosti bodů. Z tohoto pole bere pořadí výpočet i text propozic (web i PDF). Schválil Marek 29. 12. 2026. */
 export const TIE_CRITERIA = [
   { id: 'mutualPoints', text: 'body ze vzájemných zápasů dotčených týmů', value: (all, mini) => mini.points },
   { id: 'mutualDiff', text: 'rozdíl branek ze vzájemných zápasů', value: (all, mini) => mini.goalsFor - mini.goalsAgainst },

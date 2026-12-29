@@ -29,5 +29,5 @@ export const PROPOZICE = [
     'Góly z nájezdů se do skóre nepočítají.',
   ] },
   { title: 'Pořadí při rovnosti bodů', text: ['O pořadí rozhodují body. Při rovnosti rozhoduje postupně:'], ordered: [...TIE_CRITERIA.map((c) => c.text), LOT_TEXT],
-    after: ['Když kritérium oddělí jen část týmů, zbylé shodné týmy se posoudí znovu od prvního kritéria.', 'Čeká na konečné potvrzení pořadatelem.'] },
+    after: ['Když kritérium oddělí jen část týmů, zbylé shodné týmy se posoudí znovu od prvního kritéria.'] },
 ];

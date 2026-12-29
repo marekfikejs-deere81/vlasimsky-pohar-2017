@@ -12,7 +12,8 @@ Web turnaje HC Rytíři Vlašim, 27.–28. 3. 2027. Repozitář `marekfikejs-dee
 ## Kde co je
 - `config/web.json` – jediné místo s veřejnou adresou. `customDomain` vyplnit až při domluveném přepnutí (nejdřív v polovině ledna 2027).
 - `data/` – týmy, rozpis (den + čas), obědová okna, přenosy. `scripts/model.mjs` z nich staví model webu.
-- `shared/ranking.js` – bodování a pořadí. Kritéria jsou v `TIE_CRITERIA`, bere je výpočet i propozice. Prozatím schválená.
+- `shared/ranking.js` – bodování a pořadí. Kritéria jsou v `TIE_CRITERIA`, bere je výpočet i propozice. Schválil Marek 29. 12. 2026.
+- `scripts/tisk/vytvor.py` – vytvoří PDF propozic a rozpisu do `web/ke-stazeni/`. Po každé změně týmů, rozpisu nebo kritérií ho spusť, jinak neprojde test.
 - `shared/schedule.js` – časy vždy den + minuta v Europe/Prague. Nikdy pevný posun od UTC (v noci na 28. 3. začíná letní čas).
 - `tests/stare-udaje.test.js` – hlídá zbytky předchozích turnajů. Piš „třetina“, nikdy „poločas“.
 
@@ -22,7 +23,7 @@ Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs
 
 ## Etapy
 1. **Základ** – statický web, data, testy.
-2. Veřejný web: filtr klubu v Programu (hotový, vybírá se jen jeden), Ubytování, restaurace (hotové, `data/tipy.json`), stažení rozpisu, PDF propozic, grafika.
+2. Veřejný web: filtr klubu v Programu (hotový, vybírá se jen jeden), Ubytování, restaurace (hotové, `data/tipy.json`), stažení rozpisu (hotové), PDF propozic (hotové, schválené), grafika.
 3. Backend a Admin (nový Neon, Workery `turnaj-2017-api` a `turnaj-2017-api-test`).
 4. Obědy a pošta – hotové do 20. 2. 2027.
 5. Stadion, sponzoři, tisk.

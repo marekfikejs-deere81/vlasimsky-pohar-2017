@@ -339,7 +339,7 @@ function pageProgram() {
       const inner = b.match ? `<h4 class="slotTime${c ? ' current' : ''}">${time}${tag}</h4>${fixture(match(b.match))}`
         : b.kind === 'ice' ? `<p class="ice">${time} · ${esc(b.title)}${tag}</p>` : `<p class="event${c ? ' current' : ''}">${time} · ${esc(b.title)}${tag}</p>`;
       return c ? `<div class="now-block" id="nyni">${inner}</div>` : inner;
-    }).join('')}`).join('')}`;
+    }).join('')}`).join('')}<a class="pdf" style="margin-top:20px" href="ke-stazeni/Turnaj2017_rozpis_zapasu.pdf" target="_blank" rel="noopener">Stáhnout rozpis (PDF)</a>`;
 }
 // Otevře správný den a sjede na právě běžící blok.
 function scrollToNow() {
@@ -353,7 +353,7 @@ const pageObedy = () => `<h2>Obědy</h2><p class="closed">Objednávky spustíme 
   <p class="note"><b>Cena:</b> ${M.tournament.lunch.price} Kč za oběd<br><b>Menu:</b> doplníme<br><b>Uzávěrka:</b> 17.&nbsp;3.&nbsp;2027 včetně<br>Každý tým dostane vlastní odkaz k objednání. Obědy se vydávají v restauraci na zimním stadionu.</p>
   <h3>Předběžné časy obědů</h3>${M.tournament.days.map((d) => `<h4 class="slotTime">${dayText(d)}</h4>${M.lunches.filter((l) => l.day === d).map((l) => `<div class="card"><b>${toHHMM(l.from)}–${toHHMM(l.to)}</b>${l.teams.map((t) => `<div class="meal">${logo(team(t))}<span>${esc(team(t).name)}</span></div>`).join('')}</div>`).join('')}`).join('')}
   <h3>Kontakt</h3><p>Marek Fikejs, <a href="tel:+420605088308">605 088 308</a><br><a href="mailto:marek.fikejs@gmail.com">marek.fikejs@gmail.com</a></p>`;
-const pagePropozice = () => `<h2>Propozice</h2>${PROPOZICE.map((s) => `<details><summary>${esc(s.title)}</summary>
+const pagePropozice = () => `<h2>Propozice</h2><a class="pdf" href="ke-stazeni/Turnaj2017_propozice.pdf" target="_blank" rel="noopener">Stáhnout propozice (PDF)</a>${PROPOZICE.map((s) => `<details><summary>${esc(s.title)}</summary>
   ${s.items ? `<dl>${s.items.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${(s.text || []).map((p) => `<p>${esc(p)}</p>`).join('')}
   ${s.list ? `<ul>${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${s.ordered ? `<ol>${s.ordered.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${(s.after || []).map((p) => `<p>${esc(p)}</p>`).join('')}</details>`).join('')}
   <details><summary>Týmy a rozpis</summary><ul>${M.teams.map((t) => `<li>${esc(t.name)}</li>`).join('')}</ul><p><button data-page="program">Zobrazit program</button></p></details>`;
