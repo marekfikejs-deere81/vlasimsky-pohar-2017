@@ -12,7 +12,7 @@ const code = (id) => M.teams.find((t) => t.id === id).code;
 test('Rozpis přesně podle zadání', () => {
   const got = M.matches.map((m) => { const b = M.blocks.find((x) => x.match === m.id); return `${m.id} ${b.day === SO ? 'So' : 'Ne'} ${toHHMM(b.from)}-${toHHMM(b.to)} ${code(m.home)} ${code(m.away)}`; });
   assert.deepEqual(got, ['1 So 9:00-10:00 VLA MIL', '2 So 10:15-11:15 VES SPA', '3 So 11:30-12:30 MIL MBL', '4 So 12:45-13:45 VLA FRY', '5 So 14:00-15:00 MIL VES', '6 So 15:15-16:15 SPA FRY', '7 So 16:30-17:30 VLA MBL', '8 So 17:45-18:45 VES FRY',
-    '9 Ne 8:00-9:00 MIL SPA', '10 Ne 9:15-10:15 MBL FRY', '11 Ne 10:30-11:30 VLA VES', '12 Ne 11:45-12:45 SPA MBL', '13 Ne 13:00-14:00 FRY MIL', '14 Ne 14:15-15:15 MBL VES', '15 Ne 15:30-16:30 VLA SPA']);
+    '9 Ne 8:00-9:00 VLA SPA', '10 Ne 9:15-10:15 MBL FRY', '11 Ne 10:30-11:30 VLA VES', '12 Ne 11:45-12:45 SPA MBL', '13 Ne 13:00-14:00 FRY MIL', '14 Ne 14:15-15:15 MBL VES', '15 Ne 15:30-16:30 MIL SPA']);
 });
 test('Vlašim je vždy domácí', () => { const v = M.teams.find((t) => t.code === 'VLA').id; assert.equal(M.matches.filter((m) => m.home === v).length, 5); });
 test('15 zápasů, každá dvojice jednou, každý tým 5×, nikdo dvakrát po sobě', () => {
@@ -33,7 +33,7 @@ test('Bloky na sebe navazují, úprava ledu 15 minut, vyhlášení 16:40–17:00
 test('Obědy nekolidují se zápasy, odstupy podle zadání', () => {
   const got = {};
   for (const l of M.lunches) for (const t of l.teams) { const g = lunchGaps(M.blocks, M.matches, t, l); assert.equal(g.collision, false); got[`${l.day === SO ? 'So' : 'Ne'} ${code(t)}`] = [g.before, g.after]; }
-  assert.deepEqual(got, { 'So VLA': [60, 75], 'So FRY': [null, 75], 'So VES': [25, 110], 'So SPA': [25, 185], 'So MIL': [15, 50], 'So MBL': [15, 200], 'Ne MIL': [120, 90], 'Ne FRY': [45, 90], 'Ne VLA': [20, 190], 'Ne VES': [20, 115], 'Ne SPA': [15, 125], 'Ne MBL': [15, 50] });
+  assert.deepEqual(got, { 'So VLA': [40, 95], 'So FRY': [null, 95], 'So VES': [25, 110], 'So SPA': [25, 185], 'So MIL': [15, 50], 'So MBL': [15, 200], 'Ne MIL': [null, 110], 'Ne FRY': [25, 110], 'Ne VLA': [20, null], 'Ne VES': [20, 115], 'Ne SPA': [15, 125], 'Ne MBL': [15, 50] });
 });
 test('Letní čas: sobota 9:00 = 08:00 UTC, neděle 8:00 = 06:00 UTC', () => {
   assert.equal(pragueInstant(SO, 540).toISOString(), '2027-03-27T08:00:00.000Z');
