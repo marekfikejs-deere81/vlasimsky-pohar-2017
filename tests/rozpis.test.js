@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { loadModel } from '../scripts/model.mjs';
+import { lunchGaps } from '../shared/lunch-gaps.js';
+import { blockAt, nextMatchBlock, pragueInstant, pragueParts, pragueText, showDstNotice, toHHMM } from '../shared/schedule.js';
+
+const M = loadModel();
+const [SO, NE] = M.tournament.days;
+const code = (id) => M.teams.find((t) => t.id === id).code;
+
+test('Rozpis přesně podle zadání', () => {
+  const got = M.matches.map((m) => { const b = M.blocks.find((x) => x.match === m.id); return `${m.id} ${b.day === SO ? 'So' : 'Ne'} ${toHHMM(b.from)}-${toHHMM(b.to)} ${code(m.home)} ${code(m.away)}`; });
+  assert.deepEqual(got, ['1 So 9:00-10:00 VLA MIL', '2 So 10:15-11:15 VES SPA', '3 So 11:30-12:30 MIL MBL', '4 So 12:45-13:45 FRY VLA', '5 So 14:00-15:00 MIL VES', '6 So 15:15-16:15 SPA FRY', '7 So 16:30-17:30 VLA MBL', '8 So 17:45-18:45 VES FRY',
+    '9 Ne 8:00-9:00 MIL SPA', '10 Ne 9:15-10:15 MBL FRY', '11 Ne 10:30-11:30 VLA VES', '12 Ne 11:45-12:45 SPA MBL', '13 Ne 13:00-14:00 FRY MIL', '14 Ne 14:15-15:15 MBL VES', '15 Ne 15:30-16:30 SPA VLA']);
+});
+test('15 zápasů, každá dvojice jednou, každý tým 5×, nikdo dvakrát po sobě', () => {
+  assert.equal(M.matches.length, 15);
+  assert.equal(new Set(M.matches.map((m) => [m.home, m.away].sort().join('-'))).size, 15);
+  for (const t of M.teams) assert.equal(M.matches.filter((m) => m.home === t.id || m.away === t.id).length, 5);
+  for (let i = 1; i < 15; i++) {
+    const a = M.matches[i - 1], b = M.matches[i], day = (m) => M.blocks.find((x) => x.match === m.id).day;
+    if (day(a) === day(b)) assert.ok(![a.home, a.away].some((x) => x === b.home || x === b.away), `zápasy ${a.id} a ${b.id}`);
+  }
+});
+test('Bloky na sebe navazují, úprava ledu 15 minut, vyhlášení 16:40–17:00', () => {
+  for (const d of [SO, NE]) { const B = M.blocks.filter((b) => b.day === d); for (let i = 1; i < B.length; i++) assert.equal(B[i].from, B[i - 1].to); }
+  const ice = M.blocks.filter((b) => b.kind === 'ice');
+  assert.equal(ice.length, 13); assert.ok(ice.every((b) => b.to - b.from === 15));
+  const last = M.blocks.at(-1); assert.deepEqual([last.kind, last.day, last.from, last.to], ['ceremony', NE, 1000, 1020]);
+});
+test('Obědy nekolidují se zápasy, odstupy podle zadání', () => {
+  const got = {};
+  for (const l of M.lunches) for (const t of l.teams) { const g = lunchGaps(M.blocks, M.matches, t, l); assert.equal(g.collision, false); got[`${l.day === SO ? 'So' : 'Ne'} ${code(t)}`] = [g.before, g.after]; }
+  assert.deepEqual(got, { 'So VLA': [60, 75], 'So FRY': [null, 75], 'So VES': [25, 110], 'So SPA': [25, 185], 'So MIL': [15, 50], 'So MBL': [15, 200], 'Ne MIL': [120, 90], 'Ne FRY': [45, 90], 'Ne VLA': [20, 190], 'Ne VES': [20, 115], 'Ne SPA': [15, 125], 'Ne MBL': [15, 50] });
+});
+test('Letní čas: sobota 9:00 = 08:00 UTC, neděle 8:00 = 06:00 UTC', () => {
+  assert.equal(pragueInstant(SO, 540).toISOString(), '2027-03-27T08:00:00.000Z');
+  assert.equal(pragueInstant(NE, 480).toISOString(), '2027-03-28T06:00:00.000Z');
+  assert.deepEqual(pragueParts(new Date('2027-03-28T06:00:00Z')), { day: NE, minute: 480 });
+  assert.equal(pragueText(M.tournament.lunch.opensAt).toISOString(), '2027-02-28T23:00:00.000Z');
+  assert.equal(pragueText(M.tournament.lunch.closesAt).toISOString(), '2027-03-17T23:00:00.000Z');
+});
+test('„Právě teď“ bere den i čas', () => {
+  assert.equal(blockAt(M.blocks, { day: SO, minute: 540 }).match, 1);
+  assert.equal(blockAt(M.blocks, { day: NE, minute: 540 }).kind, 'ice');
+  assert.equal(blockAt(M.blocks, { day: '2027-03-26', minute: 540 }), null);
+  assert.equal(blockAt(M.blocks, { day: SO, minute: 18 * 60 + 45 }), null);
+  assert.equal(nextMatchBlock(M.blocks, { day: SO, minute: 19 * 60 }).match, 9);
+  assert.equal(nextMatchBlock(M.blocks, { day: NE, minute: 990 }), null);
+  assert.equal(showDstNotice([SO, NE], { day: SO, minute: 1140 }), true);
+  assert.equal(showDstNotice([SO, NE], { day: SO, minute: 600 }), false);
+  assert.equal(showDstNotice([SO, NE], { day: NE, minute: 600 }), false);
+});
+test('Každý tým má obě loga', () => { for (const t of M.teams) for (const l of Object.values(t.logo)) assert.ok(existsSync(l), l); });

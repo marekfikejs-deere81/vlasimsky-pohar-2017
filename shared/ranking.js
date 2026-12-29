@@ -1,96 +1,80 @@
-// Bodování a pořadí – systém každý s každým (jedna skupina, 6–8 týmů).
-// Podle propozic: utkání = 2 třetiny po 20 min čistého času, každá třetina je samostatný zápas.
-// Třetina: výhra 2 b., remíza 1 b. každému; po remíze nájezdy (3×) a náhlá smrt – vítěz bere 1 bod navíc.
-// Góly z nájezdů se do skóre nepočítají.
-//
-// Pořadí při rovnosti bodů (NÁVRH – v propozicích zatím není, potvrdí pořadatel):
-//   1. body ze vzájemných zápasů týmů se stejným počtem bodů (minitabulka)
-//   2. rozdíl skóre ze všech zápasů
-//   3. více vstřelených gólů
-//   4. los pořadatele (zatím pořadí podle `sort`)
+// Jediná implementace bodování a pořadí. Čisté funkce bez závislostí.
+// Třetina = { home, away, shootout: 'home' | 'away' | null }. V poli jsou jen ZAPSANÉ třetiny (nezapsaná není 0:0).
 
-/** Body obou stran za jednu třetinu. p = { home, away, shootout: 'home'|'away'|null } */
+/** Kritéria při rovnosti bodů. Z tohoto pole bere pořadí výpočet i text propozic. Prozatím schválená. */
+export const TIE_CRITERIA = [
+  { id: 'mutualPoints', text: 'body ze vzájemných zápasů dotčených týmů', value: (all, mini) => mini.points },
+  { id: 'mutualDiff', text: 'rozdíl branek ze vzájemných zápasů', value: (all, mini) => mini.goalsFor - mini.goalsAgainst },
+  { id: 'diff', text: 'rozdíl branek ze všech zápasů', value: (all) => all.goalsFor - all.goalsAgainst },
+  { id: 'goalsFor', text: 'více vstřelených branek', value: (all) => all.goalsFor },
+];
+export const LOT_TEXT = 'los pořadatele';
+
+/** Body [domácí, hosté] za třetinu: výhra 2:0, remíza 1:1, po nájezdech 2:1. */
 export function periodPoints(p) {
-  if (p.home > p.away) return [2, 0];
-  if (p.home < p.away) return [0, 2];
+  if (p.home !== p.away) return p.home > p.away ? [2, 0] : [0, 2];
   return [1 + (p.shootout === 'home' ? 1 : 0), 1 + (p.shootout === 'away' ? 1 : 0)];
 }
+/** Remíza bez zapsaného vítěze nájezdů. */
+export const awaitsShootout = (p) => p.home === p.away && !p.shootout;
+/** Zápas je uzavřený: obě třetiny zapsané a nájezdy rozhodnuté. */
+export const matchFinished = (m) => m.periods.length === 2 && !m.periods.some(awaitsShootout);
+export const flipPeriod = (p) => ({ home: p.away, away: p.home, shootout: p.shootout === 'home' ? 'away' : p.shootout === 'away' ? 'home' : null });
 
-function emptyRow(id) {
-  return { id, periods: 0, wins: 0, draws: 0, losses: 0, soWins: 0, goalsFor: 0, goalsAgainst: 0, points: 0 };
-}
-
-/** Sečte třetiny pro zadané týmy (jen zápasy mezi nimi, pokud `only`). */
-function tally(teamIds, matches, only = null) {
-  const rows = new Map(teamIds.map((id) => [id, emptyRow(id)]));
+/** Statistiky týmů `ids` ze zápasů, kde jsou oba soupeři v `ids`. */
+export function stats(ids, matches) {
+  const rows = new Map(ids.map((id) => [id, { id, periods: 0, wins: 0, draws: 0, losses: 0, shootoutWins: 0, goalsFor: 0, goalsAgainst: 0, points: 0 }]));
+  const add = (r, p, pts) => {
+    r.periods++; r.goalsFor += p.home; r.goalsAgainst += p.away; r.points += pts;
+    if (p.home > p.away) r.wins++; else if (p.home < p.away) r.losses++; else { r.draws++; if (p.shootout === 'home') r.shootoutWins++; }
+  };
   for (const m of matches) {
-    if (only && !(only.has(m.home) && only.has(m.away))) continue;
     const h = rows.get(m.home), a = rows.get(m.away);
     if (!h || !a) continue;
-    for (const p of m.periods) {
-      const [ph, pa] = periodPoints(p);
-      h.periods++; a.periods++;
-      h.goalsFor += p.home; h.goalsAgainst += p.away;
-      a.goalsFor += p.away; a.goalsAgainst += p.home;
-      h.points += ph; a.points += pa;
-      if (p.home > p.away) { h.wins++; a.losses++; }
-      else if (p.home < p.away) { a.wins++; h.losses++; }
-      else { h.draws++; a.draws++; if (p.shootout === 'home') h.soWins++; if (p.shootout === 'away') a.soWins++; }
-    }
+    for (const p of m.periods) { const [x, y] = periodPoints(p); add(h, p, x); add(a, flipPeriod(p), y); }
   }
   return rows;
 }
 
+function splitBy(ids, value) {
+  const buckets = new Map();
+  for (const id of ids) { const k = value(id); if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(id); }
+  return [...buckets.keys()].sort((a, b) => b - a).map((k) => buckets.get(k));
+}
+
 /**
- * Tabulka. teams = [{ id, sort }], matches = [{ id, home, away, periods: [{home, away, shootout}] }].
- * Vrací { rows: [...s rank], started, finished }.
+ * Pořadí skupiny. teamIds v pořadí nasazení, lots = { teamId: číslo losu, 1 = nejlepší }.
+ * Když kritérium oddělí jen část týmů, zbylá shodná skupina se posoudí znovu od prvního kritéria.
  */
-export function standings(teams, matches) {
-  const ids = teams.map((t) => t.id);
-  const sortOf = new Map(teams.map((t, i) => [t.id, t.sort ?? i]));
-  const all = tally(ids, matches);
-  const started = matches.some((m) => m.periods.length > 0);
-  const finished = matches.length > 0 && matches.every((m) => m.periods.length === 2);
-
-  const groups = new Map();
-  for (const r of all.values()) {
-    if (!groups.has(r.points)) groups.set(r.points, []);
-    groups.get(r.points).push(r.id);
-  }
-  const ordered = [];
-  for (const pts of [...groups.keys()].sort((a, b) => b - a)) {
-    const tied = groups.get(pts);
-    if (tied.length === 1) { ordered.push(tied[0]); continue; }
-    const mini = tally(tied, matches, new Set(tied));
-    tied.sort((x, y) => {
-      const mx = mini.get(x), my = mini.get(y), ax = all.get(x), ay = all.get(y);
-      return (my.points - mx.points)
-        || ((ay.goalsFor - ay.goalsAgainst) - (ax.goalsFor - ax.goalsAgainst))
-        || (ay.goalsFor - ax.goalsFor)
-        || (sortOf.get(x) - sortOf.get(y));
-    });
-    ordered.push(...tied);
-  }
-  // Shodné pořadí jen u úplné shody všech kritérií (pak rozhodne los).
-  const key = (id) => { const r = all.get(id); return `${r.points}|${r.goalsFor - r.goalsAgainst}|${r.goalsFor}`; };
-  const rows = [];
-  ordered.forEach((id, i) => {
-    const prev = rows[i - 1];
-    const rank = prev && started && key(prev.id) === key(id) && tallyEqualMini(prev.id, id, matches, all) ? prev.rank : i + 1;
-    rows.push({ ...all.get(id), rank });
+export function rank(teamIds, matches, lots = {}) {
+  const all = stats(teamIds, matches);
+  const resolve = (ids) => {
+    if (ids.length === 1) return [ids];
+    const mini = stats(ids, matches);
+    for (const c of TIE_CRITERIA) {
+      const b = splitBy(ids, (id) => c.value(all.get(id), mini.get(id)));
+      if (b.length > 1) return b.flatMap(resolve);
+    }
+    const nums = ids.map((id) => lots[id]);
+    if (nums.every(Number.isInteger) && new Set(nums).size === ids.length) return splitBy(ids, (id) => -lots[id]);
+    return [ids];
+  };
+  let pos = 1;
+  const rows = splitBy(teamIds, (id) => all.get(id).points).flatMap(resolve).flatMap((ids) => {
+    const r = pos; pos += ids.length;
+    return ids.map((id) => ({ ...all.get(id), rank: r, tie: ids.length > 1 }));
   });
-  return { rows, started, finished };
+  return {
+    rows,
+    started: matches.some((m) => m.periods.length > 0),
+    finished: matches.length > 0 && matches.every(matchFinished),
+  };
 }
 
-function tallyEqualMini(a, b, matches, all) {
-  if (all.get(a).points !== all.get(b).points) return false;
-  const mini = tally([a, b], matches, new Set([a, b]));
-  return mini.get(a).points === mini.get(b).points;
-}
-
-/** Všechny dvojice každý s každým (pro kontrolu rozpisu). */
-export function roundRobinPairs(ids) {
-  const out = [];
-  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) out.push([ids[i], ids[j]]);
-  return out;
+/** Ruční pořadí pořadatele: příčky podle zadání, statistiky dál ze zápisů. */
+export function applyManualOrder(rows, order) {
+  if (!Array.isArray(order) || order.length !== rows.length || new Set(order).size !== rows.length || !order.every((id) => rows.some((r) => r.id === id))) {
+    throw new Error('Ruční pořadí musí obsahovat každý tým právě jednou.');
+  }
+  return order.map((id, i) => ({ ...rows.find((r) => r.id === id), rank: i + 1, tie: false }));
 }

@@ -1,14 +1,14 @@
 {
-  "id": "vlasimsky-pohar-2027",
-  "name": "Vlašimský pohár 2017",
-  "subtitle": "Turnaj 4. tříd · ročník 2017 a mladší",
-  "dayFrom": "2027-03-27",
-  "dayTo": "2027-03-28",
-  "lunchPlayer": 140,
-  "lunchStaff": 150,
-  "stayPlayer": 0,
-  "stayAdult": 0,
-  "menu": "",
-  "stayNote": "",
-  "orderDeadline": "2027-03-14T00:00:00+01:00"
+  "name": "Turnaj 4. tříd · ročník 2017",
+  "organizer": "HC Rytíři Vlašim",
+  "category": "ročník 2017 a mladší, dívky ročník 2016",
+  "place": "Zimní stadion Vlašim",
+  "timeZone": "Europe/Prague",
+  "days": ["2027-03-27", "2027-03-28"],
+  "lunch": {
+    "price": 170,
+    "opensAt": "2027-03-01T00:00",
+    "closesAt": "2027-03-18T00:00",
+    "menu": { "2027-03-27": "", "2027-03-28": "" }
+  }
 }

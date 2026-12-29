@@ -1,20 +1,31 @@
-# CLAUDE.md – Vlašimský pohár 2017
+# CLAUDE.md – Turnaj 4. tříd, ročník 2017
 
-**Tento repozitář = Vlašimský pohár 2017** (turnaj 4. tříd, ročník 2017 a mladší, 27.–28. 3. 2027, HC Rytíři Vlašim).
+Web turnaje HC Rytíři Vlašim, 27.–28. 3. 2027. Repozitář `marekfikejs-deere81/vlasimsky-pohar-2017` (Marek potvrdil 29. 12. 2026, nahrazuje původní plán `deere81.github.io`).
 
-## Striktní oddělení od O putovní pohár
-- **NENÍ to** projekt `o-putovni-pohar` (Vánoční turnaj 2. tříd, 28. 12. 2026). Žádný kód, data, secrets, Worker ani Neon se nesdílí.
-- Změny poháru patří **jen** do `marekfikejs-deere81/o-putovni-pohar`. Sem nikdy.
-- Před každým commitem/pushem ověř: `git remote get-url origin` musí končit `vlasimsky-pohar-2017`.
-- Worker: `vlasimsky-pohar-2017-api` / `-api-test` (nikdy `o-putovni-pohar-api*`). Neon: samostatný projekt.
-- Doména `www.vlasimskypohar.cz` patří do poloviny ledna 2027 poháru. Soubor `CNAME` sem přidat až při domluveném přepnutí.
+## Pravidla
+- Pracuj jen v tomto repozitáři. `o-putovni-pohar` je předloha **jen pro čtení**. Kód se z něj smí převzít, data, výsledky, sponzoři, e-maily, tajemství, Worker ani Neon ne.
+- Před každým pushem ověř, že `git remote get-url origin` končí `vlasimsky-pohar-2017`, a řekni to Markovi. `npm test` musí projít.
+- Česky, stručně. Nic nemaž bez potvrzení. Vylepšení nad rámec zadání nejdřív navrhni. Po každé etapě počkej na schválení.
+- Repozitář je veřejný: žádná tajemství ani kontakty supervizorů. Ty patří jen do databáze.
+- Ostrý e-mail týmům ani restauraci neposílej bez Markova souhlasu.
+
+## Kde co je
+- `config/web.json` – jediné místo s veřejnou adresou. `customDomain` vyplnit až při domluveném přepnutí (nejdřív v polovině ledna 2027).
+- `data/` – týmy, rozpis (den + čas), obědová okna, přenosy. `scripts/model.mjs` z nich staví model webu.
+- `shared/ranking.js` – bodování a pořadí. Kritéria jsou v `TIE_CRITERIA`, bere je výpočet i propozice. Prozatím schválená.
+- `shared/schedule.js` – časy vždy den + minuta v Europe/Prague. Nikdy pevný posun od UTC (v noci na 28. 3. začíná letní čas).
+- `tests/stare-udaje.test.js` – hlídá zbytky předchozích turnajů. Piš „třetina“, nikdy „poločas“.
 
 ## Turnaj
-- 6–8 týmů, jedna skupina, každý s každým, celé hřiště, 2 třetiny po 20 min; každá třetina samostatný zápas (2/1/0), při remíze nájezdy (3×) + náhlá smrt = bod navíc.
-- Objednávka týmu: obědy So + Ne (hráči / realizační tým) a ubytování ve sporthotelu (noc pá→so, so→ne; hráči / dospělí) nebo „nemáme zájem“.
-- Pořadatel: Michal Holeš, michal.holes@hcvlasim.cz, 601 155 545 (kopie potvrzení objednávek).
-- Kritéria při rovnosti bodů v `shared/ranking.js` jsou NÁVRH – propozice je zatím neuvádějí.
+6 týmů, jedna skupina, 15 zápasů, celé hřiště. Zápas = 2 třetiny po 20 min, každá je samostatný zápas: 2 / 1 / 0, vítěz nájezdů +1. Góly z nájezdů se do skóre nepočítají. Remíza bez vítěze nájezdů = „čeká na nájezdy“, zatím 1:1.
+Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs, 605 088 308.
 
-## Práce
-- Komunikace s Markem česky, stručně. Před složitější úlohou se zeptat. Nic nemazat bez potvrzení.
-- `npm test` musí projít před každým pushem.
+## Etapy
+1. **Základ** – statický web, data, testy.
+2. Veřejný web: filtr týmů, Ubytování, restaurace, stažení rozpisu, PDF propozic, grafika.
+3. Backend a Admin (nový Neon, Workery `turnaj-2017-api` a `turnaj-2017-api-test`).
+4. Obědy a pošta – hotové do 20. 2. 2027.
+5. Stadion, sponzoři, tisk.
+6. Doména a generálka.
+
+Kód Workeru, Adminu, stadionu a tisku se přebírá z předlohy až v etapě, kde se rovnou přepíše na dva dny a jednu skupinu.

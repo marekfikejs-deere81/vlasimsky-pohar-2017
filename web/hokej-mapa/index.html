@@ -756,10 +756,24 @@ h2{font:700 15px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;
   .sub{display:none} .oppinfo{margin-top:4px;font-size:12px}
   #mapwrap{height:auto;min-height:0}
   .mapbar{justify-content:stretch} .mapbar .xbtn{width:100%}
+  /* kompaktní ovládání: celé nahoře bez posouvání, mapa dostane zbytek výšky */
+  #panel{height:auto;max-height:none;overflow:visible;gap:8px;padding-top:10px;padding-bottom:10px}
+  #mapwrap{flex:1 1 0;min-height:220px}
+  #map{flex:1 1 0;min-height:0}
+  .ctry,.yrs{margin-top:4px}
+  .range{grid-template-columns:1fr 1fr;column-gap:14px;row-gap:4px}
+  .range h2{grid-column:1/-1;font-size:12px;margin:0}
+  .range .reach{grid-column:1/-1;font-size:13px}
+  .rg label{font-size:12.5px}
+  .rg output{font-size:12px}
 }
+/* uvnitř webu poháru (iframe) – hlavičku má web, vlastní nadpis je zbytečný */
+html.embed h1{display:none}
+html.embed .ctry{margin-top:0}
 </style>
 </head>
 <body>
+<script>if (window.self !== window.top) document.documentElement.classList.add('embed');</script>
 <aside id="panel">
   <div>
     <h1>Hokejové kluby</h1>
