@@ -15,7 +15,7 @@ export function buildPublicModel({ tournament, teams, schedule, lunches, streams
   if (manualOrder) table.rows = applyManualOrder(table.rows, manualOrder);
   return {
     tournament,
-    teams: teams.map((t) => ({ ...t, logo: { web: `loga/web/${t.code}.png`, stadium: `loga/stadion/${t.code}.png` } })),
+    teams: teams.map(({ logoExt = 'png', ...t }) => ({ ...t, logo: { web: `loga/web/${t.code}.${logoExt}`, stadium: `loga/stadion/${t.code}.${logoExt}` } })),
     blocks, matches, table: { ...table, manual: Boolean(manualOrder) },
     lunches: lunches.map((l) => ({ id: l.id, day: l.day, from: toMinutes(l.start), to: toMinutes(l.end), teams: l.teams.map(id) })),
     streams,
