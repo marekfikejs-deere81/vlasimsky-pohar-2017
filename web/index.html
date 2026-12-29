@@ -196,6 +196,19 @@ dd{overflow-wrap:anywhere}
 .favinfo{margin:0 0 12px;font-size:13px;color:#557184}.favinfo b{color:#114b83}
 @media(max-width:400px){section{padding:14px 12px}.standings .rowteam{font-size:12.5px;gap:4px}.standings .rowteam img{width:20px;height:22px}.standings td,.standings th{font-size:13px}.standings th.n,.standings td.n{min-width:1.3em;padding-left:2px;padding-right:2px}.standings td:first-child,.standings th:first-child{padding-right:3px}}
 a{color:#114b83}
+/* grafika podle propozic: tmavě modrá, tahy a cákance */
+body{color:#192942}
+header{background:#15244a center/cover}
+header{background-image:linear-gradient(90deg,rgba(16,29,64,.45),rgba(16,29,64,.8) 28%,rgba(16,29,64,.8) 72%,rgba(16,29,64,.45)),url(grafika/hlavicka.jpg)}
+h2::after{content:'';display:block;height:9px;width:132px;margin-top:5px;background:no-repeat 0 0/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 9' preserveAspectRatio='none'%3E%3Cpath d='M0 6 40 2 128 0 104 3 132 3 70 5 88 7 30 7 8 9 18 6z' fill='%233d8fd1'/%3E%3C/svg%3E")}
+footer{position:relative;padding:34px 18px 40px;border-top:0;background:#fff url(grafika/paticka.jpg) center bottom/cover}
+.sticks{display:block;margin:0 auto 8px}
+footer a{display:inline-block;background:rgba(255,255,255,.92);border-radius:8px;padding:5px 12px}
+.slotTime,.event,button.on,.pdf{background:#15244a}.slotTime.current,.event.current{background:#1c3d7a}
+#navs button.on,.pdf{border-color:#15244a}
+.stay dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:8px 2px 0}.stay dt{color:#557184;font-size:14px}.stay dd{margin:0}
+.later{color:#6a7f91;font-style:italic}
+@media(min-width:760px){body{background:#e9eff6 url(grafika/pozadi.jpg) center/cover fixed}main{box-shadow:0 0 30px rgba(21,36,74,.25)}}
 </style>
 </head>
 <body>
@@ -208,7 +221,7 @@ a{color:#114b83}
   <div class="status"><span>Předběžný program</span><span>Výsledky se zobrazí v den turnaje</span></div>
   <section id="panel"><p>Načítání turnaje…</p></section>
   <div id="mapwrap" hidden></div>
-  <footer><a href="soukromi.html">Ochrana údajů</a></footer>
+  <footer><img class="sticks" src="grafika/hokejky.svg" alt="" width="34" height="34"><a href="soukromi.html">Ochrana údajů</a></footer>
   <nav id="nav"><button class="navarr l" type="button" aria-label="Posunout záložky doleva" hidden></button><div id="navs"></div><button class="navarr r" type="button" aria-label="Posunout záložky doprava" hidden></button></nav>
 </main>
 <dialog id="dlg"><article></article><form method="dialog"><button>Zavřít</button></form></dialog>
@@ -218,7 +231,7 @@ import { PROPOZICE } from './shared/propozice.js';
 import { periodPoints, flipPeriod, awaitsShootout, matchFinished } from './shared/ranking.js';
 import { toHHMM, durationText, toMinutes, dayText, pragueParts, compareTime, blockAt, nextMatchBlock, showDstNotice, DST_NOTICE } from './shared/schedule.js';
 
-const TABS = [['prehled', 'Přehled'], ['program', 'Program'], ['rodice', 'Pro rodiče'], ['obedy', 'Obědy'], ['propozice', 'Propozice'], ['mapa', 'Mapa klubů']];
+const TABS = [['prehled', 'Přehled'], ['program', 'Program'], ['ubytovani', 'Ubytování'], ['rodice', 'Pro rodiče'], ['obedy', 'Obědy'], ['propozice', 'Propozice'], ['mapa', 'Mapa klubů']];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let M = null;
@@ -368,6 +381,19 @@ function scrollToNow() {
   if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
 }
 
+// ---------- Ubytování ----------
+const https = (u) => (/^https:\/\//.test(u || '') ? u : '');
+const later = '<span class="later">Doplníme</span>';
+function stayCard(s) {
+  const map = https(s.map) || (s.address ? `https://mapy.cz/zakladni?q=${encodeURIComponent(s.address)}` : ''), S = s.supervisor;
+  return `<article class="card stay"><div class="tovname">${logo(team(s.team))}<b>${esc(team(s.team).name)}</b></div>
+    <dl><dt>Ubytování</dt><dd>${s.name ? `<b>${esc(s.name)}</b>` : later}</dd>
+    <dt>Adresa</dt><dd>${s.address ? `<a href="${esc(map)}" target="_blank" rel="noopener">${esc(s.address)}</a>` : later}</dd>
+    <dt>Web</dt><dd>${https(s.web) ? `<a href="${esc(s.web)}" target="_blank" rel="noopener">Webové stránky</a>` : later}</dd>
+    <dt>Supervizor týmu</dt><dd>${S?.name ? `<b>${esc(S.name)}</b>${S.phone ? `<br><a href="tel:${esc(S.phone.replace(/\s/g, ''))}">${esc(S.phone)}</a>` : ''}${S.email ? `<br><a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}` : later}</dd></dl></article>`;
+}
+const pageUbytovani = () => `<h2>Ubytování</h2><p class="note"><b>Supervizor týmu:</b> hlavní kontakt týmu v organizačních věcech po celou dobu turnaje, člověk blízký klubu HC Rytíři Vlašim.</p>${M.stays.map(stayCard).join('')}`;
+
 // ---------- Obědy, Propozice, Pro rodiče ----------
 const pageObedy = () => `<h2>Obědy</h2><p class="closed">Objednávky spustíme 1.&nbsp;3.&nbsp;2027</p>
   <p class="note"><b>Cena:</b> ${M.tournament.lunch.price} Kč za oběd<br><b>Menu:</b> doplníme<br><b>Uzávěrka:</b> 17.&nbsp;3.&nbsp;2027 včetně<br>Každý tým dostane vlastní odkaz k objednání. Obědy se vydávají v restauraci na zimním stadionu.</p>
@@ -383,7 +409,7 @@ const pageRodice = () => `<h2>Pro rodiče</h2><h3>Fotogalerie turnaje</h3><artic
   <h3>Restaurace a tipy v okolí</h3><p><small>O Velikonocích si ověřte otevírací dobu.</small></p>
   ${M.tips.map((t) => `<article class="card"><b>${esc(t.title)}</b><div><small>${esc(t.address)}</small></div><div class="links"><a class="maplink" href="${esc(t.map)}" target="_blank" rel="noopener">Otevřít v mapách</a>${t.web ? `<a class="maplink" href="${esc(t.web)}" target="_blank" rel="noopener">Webové stránky</a>` : ''}</div></article>`).join('')}
   <h3>Kontakty</h3><p><b>Pořadatel:</b> Michal Holeš, <a href="tel:+420601155545">601 155 545</a><br><a href="mailto:michal.holes@hcvlasim.cz">michal.holes@hcvlasim.cz</a></p><p><b>Stravování:</b> Marek Fikejs, <a href="tel:+420605088308">605 088 308</a><br><a href="mailto:marek.fikejs@gmail.com">marek.fikejs@gmail.com</a></p>`;
-const PAGES = { prehled: pagePrehled, program: pageProgram, rodice: pageRodice, obedy: pageObedy, propozice: pagePropozice, mapa: () => '' };
+const PAGES = { prehled: pagePrehled, program: pageProgram, ubytovani: pageUbytovani, rodice: pageRodice, obedy: pageObedy, propozice: pagePropozice, mapa: () => '' };
 
 // ---------- lišta a mapa ----------
 const navs = $('navs');

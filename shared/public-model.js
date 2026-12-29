@@ -2,7 +2,7 @@
 import { rank, applyManualOrder } from './ranking.js';
 import { toMinutes } from './schedule.js';
 
-export function buildPublicModel({ tournament, teams, schedule, lunches, streams, tips, results = {}, lots = {}, manualOrder = null }) {
+export function buildPublicModel({ tournament, teams, schedule, lunches, streams, tips, stays, results = {}, lots = {}, manualOrder = null }) {
   const idOf = new Map(teams.map((t) => [t.code, t.id]));
   const id = (code) => { if (!idOf.has(code)) throw new Error(`Neznámý tým ${code}`); return idOf.get(code); };
   const blocks = schedule
@@ -19,5 +19,7 @@ export function buildPublicModel({ tournament, teams, schedule, lunches, streams
     blocks, matches, table: { ...table, manual: Boolean(manualOrder) },
     lunches: lunches.map((l) => ({ id: l.id, day: l.day, from: toMinutes(l.start), to: toMinutes(l.end), teams: l.teams.map(id) })),
     streams, tips,
+    // Ubytování jen hostujících týmů. supervisor doplní až API, a to jen se souhlasem se zveřejněním.
+    stays: teams.filter((t) => stays[t.code]).map((t) => { const { name, address, map, web } = stays[t.code]; return { team: t.id, name, address, map, web, supervisor: null }; }),
   };
 }

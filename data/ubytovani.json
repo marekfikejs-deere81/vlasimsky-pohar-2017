@@ -1,0 +1,8 @@
+{
+  "_poznamka": "Ubytování hostujících týmů. Prázdné pole se na webu ukáže jako „Doplníme“. map = uložený odkaz na mapy.cz (nepovinný, jinak se hledá podle adresy). SUPERVIZORY SEM NEPSAT – repozitář je veřejný, kontakty patří jen do databáze (etapa 3).",
+  "MIL": { "name": "", "address": "", "map": "", "web": "" },
+  "VES": { "name": "", "address": "", "map": "", "web": "" },
+  "FRY": { "name": "", "address": "", "map": "", "web": "" },
+  "SPA": { "name": "", "address": "", "map": "", "web": "" },
+  "MBL": { "name": "", "address": "", "map": "", "web": "" }
+}
