@@ -11,9 +11,10 @@ const code = (id) => M.teams.find((t) => t.id === id).code;
 
 test('Rozpis přesně podle zadání', () => {
   const got = M.matches.map((m) => { const b = M.blocks.find((x) => x.match === m.id); return `${m.id} ${b.day === SO ? 'So' : 'Ne'} ${toHHMM(b.from)}-${toHHMM(b.to)} ${code(m.home)} ${code(m.away)}`; });
-  assert.deepEqual(got, ['1 So 9:00-10:00 VLA MIL', '2 So 10:15-11:15 VES SPA', '3 So 11:30-12:30 MIL MBL', '4 So 12:45-13:45 FRY VLA', '5 So 14:00-15:00 MIL VES', '6 So 15:15-16:15 SPA FRY', '7 So 16:30-17:30 VLA MBL', '8 So 17:45-18:45 VES FRY',
-    '9 Ne 8:00-9:00 MIL SPA', '10 Ne 9:15-10:15 MBL FRY', '11 Ne 10:30-11:30 VLA VES', '12 Ne 11:45-12:45 SPA MBL', '13 Ne 13:00-14:00 FRY MIL', '14 Ne 14:15-15:15 MBL VES', '15 Ne 15:30-16:30 SPA VLA']);
+  assert.deepEqual(got, ['1 So 9:00-10:00 VLA MIL', '2 So 10:15-11:15 VES SPA', '3 So 11:30-12:30 MIL MBL', '4 So 12:45-13:45 VLA FRY', '5 So 14:00-15:00 MIL VES', '6 So 15:15-16:15 SPA FRY', '7 So 16:30-17:30 VLA MBL', '8 So 17:45-18:45 VES FRY',
+    '9 Ne 8:00-9:00 MIL SPA', '10 Ne 9:15-10:15 MBL FRY', '11 Ne 10:30-11:30 VLA VES', '12 Ne 11:45-12:45 SPA MBL', '13 Ne 13:00-14:00 FRY MIL', '14 Ne 14:15-15:15 MBL VES', '15 Ne 15:30-16:30 VLA SPA']);
 });
+test('Vlašim je vždy domácí', () => { const v = M.teams.find((t) => t.code === 'VLA').id; assert.equal(M.matches.filter((m) => m.home === v).length, 5); });
 test('15 zápasů, každá dvojice jednou, každý tým 5×, nikdo dvakrát po sobě', () => {
   assert.equal(M.matches.length, 15);
   assert.equal(new Set(M.matches.map((m) => [m.home, m.away].sort().join('-'))).size, 15);

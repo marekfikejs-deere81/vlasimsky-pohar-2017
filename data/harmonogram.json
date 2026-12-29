@@ -5,7 +5,7 @@
   {"id": 4, "day": "2027-03-27", "start": "11:15", "end": "11:30", "kind": "ice", "title": "Úprava ledu"},
   {"id": 5, "day": "2027-03-27", "start": "11:30", "end": "12:30", "kind": "match", "title": "Zápas č. 3", "match": 3, "home": "MIL", "away": "MBL"},
   {"id": 6, "day": "2027-03-27", "start": "12:30", "end": "12:45", "kind": "ice", "title": "Úprava ledu"},
-  {"id": 7, "day": "2027-03-27", "start": "12:45", "end": "13:45", "kind": "match", "title": "Zápas č. 4", "match": 4, "home": "FRY", "away": "VLA"},
+  {"id": 7, "day": "2027-03-27", "start": "12:45", "end": "13:45", "kind": "match", "title": "Zápas č. 4", "match": 4, "home": "VLA", "away": "FRY"},
   {"id": 8, "day": "2027-03-27", "start": "13:45", "end": "14:00", "kind": "ice", "title": "Úprava ledu"},
   {"id": 9, "day": "2027-03-27", "start": "14:00", "end": "15:00", "kind": "match", "title": "Zápas č. 5", "match": 5, "home": "MIL", "away": "VES"},
   {"id": 10, "day": "2027-03-27", "start": "15:00", "end": "15:15", "kind": "ice", "title": "Úprava ledu"},
@@ -26,7 +26,7 @@
   {"id": 25, "day": "2027-03-28", "start": "14:00", "end": "14:15", "kind": "ice", "title": "Úprava ledu"},
   {"id": 26, "day": "2027-03-28", "start": "14:15", "end": "15:15", "kind": "match", "title": "Zápas č. 14", "match": 14, "home": "MBL", "away": "VES"},
   {"id": 27, "day": "2027-03-28", "start": "15:15", "end": "15:30", "kind": "ice", "title": "Úprava ledu"},
-  {"id": 28, "day": "2027-03-28", "start": "15:30", "end": "16:30", "kind": "match", "title": "Zápas č. 15", "match": 15, "home": "SPA", "away": "VLA"},
+  {"id": 28, "day": "2027-03-28", "start": "15:30", "end": "16:30", "kind": "match", "title": "Zápas č. 15", "match": 15, "home": "VLA", "away": "SPA"},
   {"id": 29, "day": "2027-03-28", "start": "16:30", "end": "16:40", "kind": "prep", "title": "Příprava vyhlášení"},
   {"id": 30, "day": "2027-03-28", "start": "16:40", "end": "17:00", "kind": "ceremony", "title": "Vyhlášení výsledků, předání pohárů a medailí"}
 ]
