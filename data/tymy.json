@@ -3,6 +3,6 @@
   { "id": 2, "code": "MIL", "short": "Milevsko", "name": "HC Milevsko 1934", "lines": ["HC Milevsko", "1934"] },
   { "id": 3, "code": "VES", "short": "Veselí n. L.", "name": "Lokomotiva Veselí nad Lužnicí", "lines": ["Lokomotiva", "Veselí n. L."], "logoExt": "svg" },
   { "id": 4, "code": "FRY", "short": "Frýdlant", "name": "HC Frýdlant", "lines": ["HC", "Frýdlant"] },
-  { "id": 5, "code": "SPA", "short": "Sparta", "name": "HC Sparta Praha", "lines": ["HC Sparta", "Praha"], "logoExt": "svg" },
+  { "id": 5, "code": "SPA", "short": "Sparta", "name": "HC Sparta Praha", "lines": ["HC Sparta", "Praha"] },
   { "id": 6, "code": "MBL", "short": "Ml. Boleslav", "name": "BK Mladá Boleslav", "lines": ["BK Mladá", "Boleslav"] }
 ]
