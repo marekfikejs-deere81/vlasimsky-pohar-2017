@@ -36,5 +36,10 @@ jobs:
           check PROD_RUNTIME "$PROD_RUNTIME" ep-lucky-voice-bhxyh079 app_runtime
           check TEST_OWNER "$TEST_OWNER" ep-square-smoke-bhdthum1 neondb_owner
           check TEST_RUNTIME "$TEST_RUNTIME" ep-square-smoke-bhdthum1 app_runtime
-          [ -n "$CF" ] && echo "OK CLOUDFLARE_API_TOKEN: vložený" || echo "CHYBÍ CLOUDFLARE_API_TOKEN"
+          if [ -z "$CF" ]; then echo "CHYBÍ CLOUDFLARE_API_TOKEN"; bad=1; else
+            ACC=56139aff8f3da503f6c2610b2d545ba7 # číslo účtu, není tajné
+            cf() { curl -s --max-time 20 -H "Authorization: Bearer $CF" "https://api.cloudflare.com/client/v4/$1" | jq -r '.success' 2>/dev/null; }
+            [ "$(cf user/tokens/verify)" = true ] && echo "OK CLOUDFLARE_API_TOKEN: platí" || { echo "CHYBA CLOUDFLARE_API_TOKEN: neplatí"; bad=1; }
+            [ "$(cf accounts/$ACC/workers/scripts)" = true ] && echo "OK CLOUDFLARE_WORKERS: přístup k serverům na správném účtu" || { echo "CHYBA CLOUDFLARE_WORKERS: bez přístupu"; bad=1; }
+          fi
           exit $bad
