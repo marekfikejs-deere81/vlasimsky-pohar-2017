@@ -3,6 +3,6 @@
   "publicUrl": "https://marekfikejs-deere81.github.io/vlasimsky-pohar-2017/",
   "customDomain": "",
   "_api": "apiBase = ostrý server (prázdné = web jede ze souborů v data/), apiTest = zkušební server pro ?api=test",
-  "apiBase": "",
+  "apiBase": "https://turnaj-2017-api.marek-fikejs.workers.dev",
   "apiTest": "https://turnaj-2017-api-test.marek-fikejs.workers.dev"
 }
