@@ -29,6 +29,11 @@ Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs
 - Když se posouvá program, posouvají se i obědy, ale Admin se na to vždy nejdřív zeptá. Upozorní, když týmu zbude po obědě do zápasu méně než 50 minut.
 - Před potvrzením náhled starých a nových časů, dotčené týmy a kdo ten den ještě nehrál. Vrátit zpět a zápis do Historie. Web i stadion převezmou nové časy samy.
 
+## Změna počtu osob v ubytování (Marek 30. 12. 2026, pole a kontakty v etapě 3, žádosti s e-maily v etapě 4)
+- Marek v Adminu zadá k týmu e-mail kontaktní osoby a počty hráči / trenéři / rodiče. E-mail je jen v databázi, nikdy na webu ani v repozitáři.
+- 1) Tým na webu požádá o změnu počtů. 2) E-mail s potvrzovacím odkazem jde jen na kontakt zadaný Markem. 3) Teprve po potvrzení přijde Markovi informace o žádosti (původní a nové počty). 4) Marek prověří kapacitu v hotelu a změnu případně provede v Adminu. 5) Týmu přijde potvrzení s novým počtem hráčů / trenérů / rodičů.
+- Web ukazuje původní počty, dokud Marek změnu neprovede. Nepotvrzená žádost nic nemění.
+
 ## Etapy
 1. **Základ** – statický web, data, testy.
 2. Veřejný web: filtr klubu v Programu (hotový, vybírá se jen jeden, volba se neukládá: nové načtení ukáže vždy všechny kluby), Ubytování (hotové, `data/ubytovani.json`, teď vymyšlené údaje s `_ukazka: true` – při doplnění skutečných ho odstranit i se supervizory, ti přijdou až z databáze), restaurace (hotové, `data/tipy.json`), Pro rodiče bez věty o nevstupování na střídačky (Marek ji zrušil 29. 12. 2026), stažení rozpisu (hotové), PDF propozic (hotové, schválené), grafika podle propozic (`web/grafika/`). Etapa čeká na Markovo schválení.
