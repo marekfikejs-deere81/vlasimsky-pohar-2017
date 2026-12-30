@@ -1,0 +1,40 @@
+name: Kontrola připojení k databázi
+
+# Jen čte: ověří, že klíče platí, míří do správné větve Neonu a mají správnou roli. Hodnoty klíčů nevypisuje.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/kontrola-db.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kontrola:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ověření klíčů
+        env:
+          PROD_OWNER: ${{ secrets.NEON_PROD_OWNER_URL }}
+          PROD_RUNTIME: ${{ secrets.NEON_PROD_RUNTIME_URL }}
+          TEST_OWNER: ${{ secrets.NEON_TEST_OWNER_URL }}
+          TEST_RUNTIME: ${{ secrets.NEON_TEST_RUNTIME_URL }}
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          bad=0
+          check() { # název, adresa, začátek serveru větve, role
+            local n="$1" u="$2" ep="$3" role="$4" out
+            if [ -z "$u" ]; then echo "CHYBA $n: klíč chybí"; bad=1; return; fi
+            case "$u" in *"@$ep"*) ;; *) echo "CHYBA $n: míří do jiné větve nebo jiného projektu"; bad=1;; esac
+            case "$n:$u" in *OWNER*-pooler*) echo "POZOR $n: adresa vlastníka má být bez poolingu";; esac
+            if out=$(PGCONNECT_TIMEOUT=20 psql "$u" -XAtc "select current_user || ' ' || (select count(*) from information_schema.tables where table_schema='public')" 2>/dev/null); then
+              if [ "${out% *}" = "$role" ]; then echo "OK $n: připojeno, role $role, tabulek v public: ${out#* }"; else echo "CHYBA $n: nesprávná role"; bad=1; fi
+            else echo "CHYBA $n: připojení se nepodařilo"; bad=1; fi
+          }
+          check PROD_OWNER "$PROD_OWNER" ep-lucky-voice-bhxyh079 neondb_owner
+          check PROD_RUNTIME "$PROD_RUNTIME" ep-lucky-voice-bhxyh079 app_runtime
+          check TEST_OWNER "$TEST_OWNER" ep-square-smoke-bhdthum1 neondb_owner
+          check TEST_RUNTIME "$TEST_RUNTIME" ep-square-smoke-bhdthum1 app_runtime
+          [ -n "$CF" ] && echo "OK CLOUDFLARE_API_TOKEN: vložený" || echo "CHYBÍ CLOUDFLARE_API_TOKEN"
+          exit $bad
