@@ -20,7 +20,7 @@ Web turnaje HC Rytíři Vlašim, 27.–28. 3. 2027. Repozitář `marekfikejs-dee
 - `web/admin.html` – Admin. Test: `admin.html?api=test` a web `?api=test`. Ostrý web jede ze souborů v `data/`, dokud je `apiBase` v `config/web.json` prázdné.
 - Workflow `server.yml` – test se nasazuje sám po pushi, produkce jen ručně a po Markově souhlasu. `spravce.yml` – práva správce, jen ručně.
 - `shared/orders.js` – ceny, termíny a texty e-mailů. Termíny jsou text v pražském čase, porovnávají se přímo.
-- `tests/stare-udaje.test.js` – hlídá zbytky předchozích turnajů. Piš „poločas“, nikdy „poločas“ (Marek 30. 12. 2026).
+- `tests/stare-udaje.test.js` – hlídá zbytky předchozích turnajů. Piš „poločas“, nikdy „třetina“ (Marek 30. 12. 2026).
 
 ## Turnaj
 6 týmů, jedna skupina, 15 zápasů, celé hřiště. Vlašim je vždy domácí (vlevo, světlé dresy). Rozlosování je nové (Marek 29. 12. 2026): v sobotu 9:00 Vlašim – Milevsko, první zápasy ostatních podle dojezdu (Sparta, Veselí, Boleslav, Frýdlant), v neděli Vlašim začíná v 10:30 se Spartou. Platí `data/harmonogram.json` a `data/obedy.json`, ne původní PDF ani tabulky v zadání. Zápas = 2 poločasy po 20 min, každý je samostatný zápas: 2 / 1 / 0, vítěz nájezdů +1. Góly z nájezdů se do skóre nepočítají. Remíza bez vítěze nájezdů = „čeká na nájezdy“, zatím 1:1.

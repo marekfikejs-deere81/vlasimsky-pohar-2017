@@ -48,7 +48,8 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:#fbfd
 .groupHead{margin:20px 0 2px}
 .groupHead small{display:block}
 .legend{display:block;margin:4px 0}
-.zive{display:inline-block;background:#c4281c;color:#fff;font-size:12px;font-weight:800;line-height:1;border-radius:5px;padding:4px 6px;vertical-align:2px;letter-spacing:.3px}.livescore{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin:6px 0}.livescore b:last-child{text-align:left}.livescore b:first-child{text-align:right}.livescore span{font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.pol b.on{color:#c4281c}
+.zive{display:inline-block;background:#c4281c;color:#fff;font-size:12px;font-weight:800;line-height:1;border-radius:5px;padding:4px 6px;vertical-align:2px;letter-spacing:.3px}.livescore{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin:6px 0}.livescore b{text-align:center;line-height:1.2}.livescore .tl{display:block;width:72px;height:52px;margin:0 auto 4px}.livescore span{font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.pol b.on{color:#c4281c}
+.bvs{display:grid;gap:4px;margin-top:4px}.bteam{display:inline-flex;align-items:center;gap:7px}.bteam .tl{width:38px;height:30px;flex:none}
 .tienote{margin:8px 0;font-size:14px;line-height:1.4}
 .rowteam{display:inline-flex;align-items:center;gap:6px;text-align:left;line-height:1.15;vertical-align:middle}
 /* loga týmů: všude stejně vysoká (--h), šířka místa podle nejširšího loga (Frýdlant 1,46 : 1), aby názvy lícovaly */
@@ -270,6 +271,8 @@ const blockOf = (m) => M.blocks.find((b) => b.id === m.blockId);
 const logo = (t) => `<img class="tl" alt="" src="${esc(t.logo.web)}">`;
 const rowTeam = (id) => { const t = team(id); return `<span class="rowteam">${logo(t)}<span class="lbl">${t.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</span></span>`; };
 const vs = (m) => `${esc(team(m.home).name)} × ${esc(team(m.away).name)}`;
+const bteam = (id) => `<span class="bteam">${logo(team(id))}<span>${esc(team(id).name)}</span></span>`;
+const vsLogo = (m) => `<b class="bvs">${bteam(m.home)}${bteam(m.away)}</b>`;
 // Živý zápas hlásí časomíra (rozehraný poločas). Bez ní se bere podle rozpisu.
 const scored = () => M.matches.find((m) => m.periods.some((p) => p.live)) || null;
 const isLive = (m) => { const s = scored(); return s ? s.id === m.id : currentBlock()?.match === m.id && !matchFinished(m); };
@@ -298,13 +301,13 @@ function banner(f = null) {
   const blocks = M.blocks.filter((b) => inFilter(b, f));
   const n = now(), cur = blockAt(blocks, n), next = nextMatchBlock(blocks, n), last = M.blocks.at(-1);
   const dst = showDstNotice(M.tournament.days, n) ? `<p class="closed">${DST_NOTICE}</p>` : '';
-  const nextText = next ? `<div><small>${cur ? 'Následuje' : compareTime(n, { day: M.blocks[0].day, minute: M.blocks[0].from }) < 0 ? 'První zápas' : 'Další zápas'}: ${next.day !== n.day ? `${dayText(next.day)} ` : ''}${toHHMM(next.from)}</small><b>${vs(match(next.match))}</b></div>` : '';
+  const nextText = next ? `<div><small>${cur ? 'Následuje' : compareTime(n, { day: M.blocks[0].day, minute: M.blocks[0].from }) < 0 ? 'První zápas' : 'Další zápas'}: ${next.day !== n.day ? `${dayText(next.day)} ` : ''}${toHHMM(next.from)}</small>${vsLogo(match(next.match))}</div>` : '';
   const L = scored();
   if (L && (!f || inFilter(blockOf(L), f))) {
     const after = M.blocks.slice(M.blocks.indexOf(blockOf(L)) + 1).find((b) => b.match && b.day === blockOf(L).day && inFilter(b, f));
-    return `${dst}<aside class="now"><strong><span class="zive">ŽIVĚ</span> ${L.periods.length}. poločas</strong><div class="livescore"><b>${esc(team(L.home).short)}</b><span aria-live="polite">${L.periods.at(-1).home}:${L.periods.at(-1).away}</span><b>${esc(team(L.away).short)}</b></div>${L.periods.length === 2 ? `<small>1. poločas ${score(L.periods[0])}</small>` : ''}${after ? `<div><small>Následuje: ${toHHMM(after.from)}</small><b>${vs(match(after.match))}</b></div>` : ''}</aside>`;
+    return `${dst}<aside class="now"><strong><span class="zive">ŽIVĚ</span> ${L.periods.length}. poločas</strong><div class="livescore"><b>${logo(team(L.home))}${esc(team(L.home).short)}</b><span aria-live="polite">${L.periods.at(-1).home}:${L.periods.at(-1).away}</span><b>${logo(team(L.away))}${esc(team(L.away).short)}</b></div>${L.periods.length === 2 ? `<small>1. poločas ${score(L.periods[0])}</small>` : ''}${after ? `<div><small>Následuje: ${toHHMM(after.from)}</small>${vsLogo(match(after.match))}</div>` : ''}</aside>`;
   }
-  if (cur) return `${dst}<aside class="now"><strong>${cur.match ? 'Právě na ledě' : esc(cur.title)}</strong><small>${toHHMM(cur.from)}–${toHHMM(cur.to)} · podle programu</small>${cur.match ? `<div><b>${vs(match(cur.match))}</b></div>` : ''}${nextText}</aside>`;
+  if (cur) return `${dst}<aside class="now"><strong>${cur.match ? 'Právě na ledě' : esc(cur.title)}</strong><small>${toHHMM(cur.from)}–${toHHMM(cur.to)} · podle programu</small>${cur.match ? `<div>${vsLogo(match(cur.match))}</div>` : ''}${nextText}</aside>`;
   if (compareTime(n, { day: last.day, minute: last.to }) >= 0) return '<aside class="now"><strong>Turnaj je u konce. Děkujeme všem týmům.</strong></aside>';
   return nextText ? `${dst}<aside class="now">${nextText}</aside>` : dst;
 }
