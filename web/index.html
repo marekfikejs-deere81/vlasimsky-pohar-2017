@@ -48,6 +48,7 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:#fbfd
 .groupHead{margin:20px 0 2px}
 .groupHead small{display:block}
 .legend{display:block;margin:4px 0}
+.tienote{margin:8px 0;font-size:14px;line-height:1.4}
 .rowteam{display:inline-flex;align-items:center;gap:6px;text-align:left;line-height:1.15;vertical-align:middle}
 /* loga týmů: všude stejně vysoká (--h), šířka místa podle nejširšího loga (Frýdlant 1,46 : 1), aby názvy lícovaly */
 .tl{--h:24px;height:var(--h);width:calc(var(--h)*1.46);object-fit:contain;flex:none}
@@ -242,7 +243,7 @@ footer a{display:inline-block;background:rgba(255,255,255,.92);border-radius:8px
 <script type="module">
 import { PROPOZICE } from './shared/propozice.js';
 import { lunchGaps } from './shared/lunch-gaps.js';
-import { periodPoints, flipPeriod, awaitsShootout, matchFinished } from './shared/ranking.js';
+import { periodPoints, flipPeriod, awaitsShootout, matchFinished, tieNotes } from './shared/ranking.js';
 import { toHHMM, durationText, toMinutes, dayText, pragueParts, compareTime, blockAt, nextMatchBlock, showDstNotice, DST_NOTICE } from './shared/schedule.js';
 import { orderState, stamp, dateText, deadlineText, czk } from './shared/orders.js';
 
@@ -323,6 +324,7 @@ function standings() {
   const T = M.table, v = (x) => (T.started ? x : '–');
   return `<h3>${T.finished ? 'Konečné pořadí' : 'Průběžné pořadí'}</h3><div class="matrixScroll"><table class="standings"><tr><th>Poř.</th><th>Tým</th><th class="n">Z</th><th class="n">V</th><th class="n">R</th><th class="n">P</th><th class="n">N</th><th>Skóre</th><th>Body</th></tr>
     ${T.rows.map((r) => `<tr${playing(r.id) ? ' class="live"' : ''}><td>${T.started ? `${r.rank}.` : '–'}</td><td>${rowTeam(r.id)}</td><td class="n">${r.periods}</td><td class="n">${v(r.wins)}</td><td class="n">${v(r.draws)}</td><td class="n">${v(r.losses)}</td><td class="n">${v(r.shootoutWins)}</td><td>${T.started ? `${r.goalsFor}:${r.goalsAgainst}` : '–'}</td><td><b>${v(r.points)}</b></td></tr>`).join('')}</table></div>
+    ${tieNotes(T, (id) => team(id).short).map((t) => `<p class="tienote">${esc(t)}</p>`).join('')}
     <small class="legend">Z = odehrané třetiny (každý tým 10), V / R / P = výhry, remízy a prohry, N = vyhrané nájezdy. Výhra 2 b., remíza 1 b., vyhrané nájezdy +1 b.</small>`;
 }
 // Zápasy každého týmu: čas, domácí/hosté, soupeř. Klepnutí otevře detail zápasu.

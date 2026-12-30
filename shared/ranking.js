@@ -3,10 +3,10 @@
 
 /** Kritéria při rovnosti bodů. Z tohoto pole bere pořadí výpočet i text propozic (web i PDF). Schválil Marek 29. 12. 2026. */
 export const TIE_CRITERIA = [
-  { id: 'mutualPoints', text: 'body ze vzájemných zápasů dotčených týmů', value: (all, mini) => mini.points },
-  { id: 'mutualDiff', text: 'rozdíl branek ze vzájemných zápasů', value: (all, mini) => mini.goalsFor - mini.goalsAgainst },
-  { id: 'diff', text: 'rozdíl branek ze všech zápasů', value: (all) => all.goalsFor - all.goalsAgainst },
-  { id: 'goalsFor', text: 'více vstřelených branek', value: (all) => all.goalsFor },
+  { id: 'mutualPoints', podle: 'bodů ze vzájemných zápasů', text: 'body ze vzájemných zápasů dotčených týmů', value: (all, mini) => mini.points },
+  { id: 'mutualDiff', podle: 'rozdílu branek ze vzájemných zápasů', text: 'rozdíl branek ze vzájemných zápasů', value: (all, mini) => mini.goalsFor - mini.goalsAgainst },
+  { id: 'diff', podle: 'rozdílu branek ze všech zápasů', text: 'rozdíl branek ze všech zápasů', value: (all) => all.goalsFor - all.goalsAgainst },
+  { id: 'goalsFor', podle: 'vstřelených branek', text: 'více vstřelených branek', value: (all) => all.goalsFor },
 ];
 export const LOT_TEXT = 'los pořadatele';
 
@@ -47,17 +47,22 @@ function splitBy(ids, value) {
  * Když kritérium oddělí jen část týmů, zbylá shodná skupina se posoudí znovu od prvního kritéria.
  */
 export function rank(teamIds, matches, lots = {}) {
-  const all = stats(teamIds, matches);
+  const all = stats(teamIds, matches), ties = []; // ties = která shoda bodů se čím rozhodla, pro vysvětlení pod tabulkou
   const resolve = (ids) => {
     if (ids.length === 1) return [ids];
-    const mini = stats(ids, matches);
+    const mini = stats(ids, matches), points = all.get(ids[0]).points;
     for (const c of TIE_CRITERIA) {
       const b = splitBy(ids, (id) => c.value(all.get(id), mini.get(id)));
-      if (b.length > 1) return b.flatMap(resolve);
+      if (b.length > 1) {
+        ties.push({ points, by: c.id, teams: b.flat().map((id) => ({ id, value: c.value(all.get(id), mini.get(id)) })) });
+        return b.flatMap(resolve);
+      }
     }
     const nums = ids.map((id) => lots[id]);
-    if (nums.every(Number.isInteger) && new Set(nums).size === ids.length) return splitBy(ids, (id) => -lots[id]);
-    return [ids];
+    const drawn = nums.every(Number.isInteger) && new Set(nums).size === ids.length;
+    const groups = drawn ? splitBy(ids, (id) => -lots[id]) : [ids];
+    ties.push({ points, by: drawn ? 'lot' : null, teams: groups.flat().map((id) => ({ id, value: null })) });
+    return groups;
   };
   let pos = 1;
   const rows = splitBy(teamIds, (id) => all.get(id).points).flatMap(resolve).flatMap((ids) => {
@@ -65,10 +70,26 @@ export function rank(teamIds, matches, lots = {}) {
     return ids.map((id) => ({ ...all.get(id), rank: r, tie: ids.length > 1 }));
   });
   return {
-    rows,
+    rows, ties,
     started: matches.some((m) => m.periods.length > 0),
     finished: matches.length > 0 && matches.every(matchFinished),
   };
+}
+
+/**
+ * Věty pod tabulku: čím se rozhodla rovnost bodů. Název týmu dodá nameOf(id).
+ * Mlčí při ručním pořadí a dokud některý z dotčených týmů ještě nehrál.
+ */
+export function tieNotes(table, nameOf) {
+  if (table.manual || !table.started) return [];
+  const played = new Map(table.rows.map((r) => [r.id, r.periods]));
+  const signed = (id, v) => (id !== 'mutualPoints' && id !== 'goalsFor' && v > 0 ? `+${v}` : `${v}`.replace('-', '−'));
+  return (table.ties || []).filter((t) => t.teams.every((x) => played.get(x.id) > 0)).map((t) => {
+    const names = t.teams.map((x) => nameOf(x.id)).join(', '), c = TIE_CRITERIA.find((x) => x.id === t.by);
+    if (c) return `Shoda na ${t.points} b., pořadí podle ${c.podle}: ${t.teams.map((x) => `${nameOf(x.id)} ${signed(c.id, x.value)}`).join(', ')}.`;
+    if (t.by === 'lot') return `Shoda na ${t.points} b., rozhodl ${LOT_TEXT}: ${names}.`;
+    return `Úplná shoda na ${t.points} b.: ${names}. ${table.finished ? `O pořadí rozhodne ${LOT_TEXT}.` : 'Rozhodnou další zápasy, jinak los.'}`;
+  });
 }
 
 /** Ruční pořadí pořadatele: příčky podle zadání, statistiky dál ze zápisů. */

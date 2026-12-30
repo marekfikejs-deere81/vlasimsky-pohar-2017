@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { periodPoints, awaitsShootout, rank, applyManualOrder, TIE_CRITERIA } from '../shared/ranking.js';
+import { periodPoints, awaitsShootout, rank, applyManualOrder, tieNotes, TIE_CRITERIA } from '../shared/ranking.js';
 import { PROPOZICE } from '../shared/propozice.js';
 
 const p = (home, away, shootout = null) => ({ home, away, shootout });
@@ -50,4 +50,22 @@ test('Úplná shoda čtyř týmů: společná příčka, los, neúplný los, ru�
 });
 test('Propozice uvádějí stejná kritéria jako výpočet', () => {
   assert.deepEqual(PROPOZICE.find((s) => s.ordered).ordered, [...TIE_CRITERIA.map((c) => c.text), 'los pořadatele']);
+});
+
+test('Vysvětlení shody pod tabulkou odpovídá kritériu, které rozhodlo', () => {
+  const n = (ids, games, lots) => tieNotes({ ...rank(ids, games, lots), manual: false }, (x) => x);
+  assert.deepEqual(n(['A', 'B'], []), [], 'před turnajem nic');
+  assert.deepEqual(n(['A', 'B'], [g('A', 'B', p(1, 0))]), [], 'bez shody nic');
+  assert.deepEqual(n(['M', 'S', 'X'], [g('S', 'M', p(4, 2), p(3, 1)), g('M', 'X', p(1, 0), p(1, 0))]), ['Shoda na 4 b., pořadí podle bodů ze vzájemných zápasů: S 4, M 0.']);
+  assert.deepEqual(n(['A', 'B'], [g('A', 'B', p(1, 0), p(0, 3))]), ['Shoda na 2 b., pořadí podle rozdílu branek ze vzájemných zápasů: B +2, A −2.']);
+  assert.deepEqual(n(['A', 'B', 'C', 'D'], [g('A', 'C', p(1, 0))]), [], 'týmy, které ještě nehrály, se nevysvětlují');
+  const draw = [g('A', 'B', p(1, 1), p(1, 1))], even = [g('A', 'B', p(1, 0), p(0, 1))];
+  assert.match(n(['A', 'B'], draw)[0], /Rozhodnou další zápasy/);
+  assert.match(n(['A', 'B'], even)[0], /O pořadí rozhodne los pořadatele/);
+  assert.deepEqual(n(['A', 'B'], even, { A: 2, B: 1 }), ['Shoda na 2 b., rozhodl los pořadatele: B, A.']);
+  assert.deepEqual(tieNotes({ ...rank(['A', 'B'], even), manual: true }, (x) => x), [], 'ruční pořadí');
+  // Tři týmy: první kritérium oddělí jeden, zbylé dva mají vlastní řádek.
+  const three = n(['A', 'B', 'C', 'D'], [g('A', 'B', p(1, 0), p(1, 0)), g('A', 'C', p(1, 0), p(1, 0)), g('B', 'C', p(2, 0), p(0, 1)), g('B', 'D', p(1, 0)), g('C', 'D', p(1, 0))]);
+  assert.equal(three.length, 1);
+  assert.match(three[0], /Shoda na 4 b.*B \+1, C −1/);
 });
