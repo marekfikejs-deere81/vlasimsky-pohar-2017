@@ -195,7 +195,7 @@ h4.slotTime{font-family:inherit}
 .dlegend span.k{border-radius:7px;padding:3px 8px}
 .fixture{cursor:pointer}.fixture .pol b{font-size:15px}
 dd{overflow-wrap:anywhere}
-.ppl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px;text-align:center}.ppl div{background:#e4eef8;border-radius:8px;padding:6px 4px}.ppl b{display:block;font-size:20px;line-height:1.15;color:#15244a;font-variant-numeric:tabular-nums}.ppl span{font-size:13px;color:#4d667b}
+.ppl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px;text-align:center}.ppl div{background:#e4eef8;border-radius:8px;padding:6px 4px}.ppl b{display:block;font-size:20px;line-height:1.15;color:#15244a;font-variant-numeric:tabular-nums}.ppl span{font-size:13px;color:#4d667b}.ppl .sum{background:#15244a}.ppl .sum b,.ppl .sum span{color:#fff}
 .views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
 .views button{padding:6px 4px;font-size:clamp(13px,3.6vw,15px);font-weight:650;line-height:1.2;text-wrap:balance}
 .fav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 6px}
@@ -391,10 +391,12 @@ function scrollToNow() {
 // ---------- Ubytování ----------
 const https = (u) => (/^https:\/\//.test(u || '') ? u : '');
 const later = '<span class="later">Doplníme</span>';
+// Celkem jen když jsou známá všechna tři čísla, jinak by součet mátl.
+const total = (p) => { const n = [p?.players, p?.coaches, p?.parents]; return n.every(Number.isInteger) ? n.reduce((a, b) => a + b) : '–'; };
 function stayCard(s) {
   const map = https(s.map) || (s.address ? `https://mapy.cz/zakladni?q=${encodeURIComponent(s.address)}` : ''), S = s.supervisor;
   return `<article class="card stay"><div class="tovname">${logo(team(s.team))}<b>${esc(team(s.team).name)}</b></div>
-    <div class="ppl">${[['players', 'hráči'], ['coaches', 'trenéři'], ['parents', 'rodiče']].map(([k, l]) => `<div><b>${s.people?.[k] ?? '–'}</b> <span>${l}</span></div>`).join('')}</div>
+    <div class="ppl">${[['players', 'hráči'], ['coaches', 'trenéři'], ['parents', 'rodiče']].map(([k, l]) => `<div><b>${s.people?.[k] ?? '–'}</b> <span>${l}</span></div>`).join('')}<div class="sum"><b>${total(s.people)}</b> <span>celkem</span></div></div>
     <dl><dt>Ubytování</dt><dd>${s.name ? `<b>${esc(s.name)}</b>` : later}</dd>
     <dt>Adresa</dt><dd>${s.address ? `<a href="${esc(map)}" target="_blank" rel="noopener">${esc(s.address)}</a>` : later}</dd>
     <dt>Web</dt><dd>${https(s.web) ? `<a href="${esc(s.web)}" target="_blank" rel="noopener">Webové stránky</a>` : later}</dd>

@@ -33,10 +33,12 @@ Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs
 - Marek v Adminu zadá k týmu e-mail kontaktní osoby a počty hráči / trenéři / rodiče. E-mail je jen v databázi, nikdy na webu ani v repozitáři.
 - 1) Tým na webu požádá o změnu počtů. 2) E-mail s potvrzovacím odkazem jde jen na kontakt zadaný Markem. 3) Teprve po potvrzení přijde Markovi informace o žádosti (původní a nové počty). 4) Marek prověří kapacitu v hotelu a změnu případně provede v Adminu. 5) Týmu přijde potvrzení s novým počtem hráčů / trenérů / rodičů.
 - Web ukazuje původní počty, dokud Marek změnu neprovede. Nepotvrzená žádost nic nemění.
+- Když Marek žádost zamítne, týmu přijde e-mail, že změna není možná, s jeho krátkým důvodem.
+- Žádat jde do 12. 3. 2027 včetně, potom se formulář na webu zavře. Marek může počty v Adminu měnit i potom.
 
 ## Etapy
 1. **Základ** – statický web, data, testy.
-2. Veřejný web: filtr klubu v Programu (hotový, vybírá se jen jeden, volba se neukládá: nové načtení ukáže vždy všechny kluby), Ubytování (hotové, `data/ubytovani.json`, teď vymyšlené údaje s `_ukazka: true` – při doplnění skutečných ho odstranit i se supervizory, ti přijdou až z databáze), restaurace (hotové, `data/tipy.json`), Pro rodiče bez věty o nevstupování na střídačky (Marek ji zrušil 29. 12. 2026), stažení rozpisu (hotové), PDF propozic (hotové, schválené), grafika podle propozic (`web/grafika/`). Etapa čeká na Markovo schválení.
+2. Veřejný web: filtr klubu v Programu (hotový, vybírá se jen jeden, volba se neukládá: nové načtení ukáže vždy všechny kluby), Ubytování (hotové, `data/ubytovani.json`, teď vymyšlené údaje s `_ukazka: true` – při doplnění skutečných ho odstranit i se supervizory, ti přijdou až z databáze), restaurace (hotové, `data/tipy.json`), Pro rodiče bez věty o nevstupování na střídačky (Marek ji zrušil 29. 12. 2026), stažení rozpisu (hotové), PDF propozic (hotové, schválené), grafika podle propozic (`web/grafika/`). Marek schválil 30. 12. 2026.
 3. Backend a Admin (nový Neon, Workery `turnaj-2017-api` a `turnaj-2017-api-test`).
 4. Obědy a pošta – hotové do 20. 2. 2027.
 5. Stadion, sponzoři, tisk.
