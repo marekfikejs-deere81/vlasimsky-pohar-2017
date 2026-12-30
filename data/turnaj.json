@@ -5,7 +5,9 @@
   "place": "Zimní stadion Vlašim",
   "timeZone": "Europe/Prague",
   "days": ["2027-03-27", "2027-03-28"],
+  "peopleChangesUntil": "2027-03-13T00:00",
   "lunch": {
+    "contact": { "name": "Marek Fikejs", "phone": "605 088 308", "email": "marek.fikejs@gmail.com" },
     "price": 170,
     "opensAt": "2027-03-01T00:00",
     "closesAt": "2027-03-18T00:00",

@@ -6,7 +6,7 @@ import { planShift } from '../../shared/shift.js';
 
 const bad = (m, s = 422) => { throw new ApiError(s, m); };
 const int = (v, min, max, m) => (Number.isInteger(v) && v >= min && v <= max ? v : bad(m));
-const text = (v, max, name, required = false) => {
+export const text = (v, max, name, required = false) => {
   const s = String(v ?? '').trim();
   if (required && !s) bad(`Vyplň pole ${name}.`);
   if (s.length > max) bad(`${name}: nejvýš ${max} znaků.`);
@@ -20,9 +20,9 @@ export async function tx(q, fn) {
   await q('BEGIN');
   try { await q('SELECT 1 FROM tournament WHERE id = 1 FOR UPDATE'); const r = await fn(); await q('COMMIT'); return r; } catch (e) { await q('ROLLBACK'); throw e; }
 }
-const log = (q, actor, action, before, after) => q('INSERT INTO audit_log (actor, action, before, after) VALUES ($1,$2,$3,$4)', [actor, action, JSON.stringify(before ?? null), JSON.stringify(after ?? null)]);
-const bump = (q) => q('UPDATE tournament SET revision = revision + 1 WHERE id = 1');
-const one = async (q, sql, p, missing) => (await q(sql, p))[0] || bad(missing, 404);
+export const log = (q, actor, action, before, after) => q('INSERT INTO audit_log (actor, action, before, after) VALUES ($1,$2,$3,$4)', [actor, action, JSON.stringify(before ?? null), JSON.stringify(after ?? null)]);
+export const bump = (q) => q('UPDATE tournament SET revision = revision + 1 WHERE id = 1');
+export const one = async (q, sql, p, missing) => (await q(sql, p))[0] || bad(missing, 404);
 
 // ---------- výsledky ----------
 export const savePeriod = (q, matchId, no, body, actor) => tx(q, async () => {

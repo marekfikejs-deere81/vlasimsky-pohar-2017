@@ -12,5 +12,9 @@ BEGIN
   REVOKE UPDATE, DELETE ON audit_log FROM app_runtime;
   REVOKE DELETE ON schedule_change FROM app_runtime;
   REVOKE INSERT, DELETE ON tournament, team, block, lunch_window FROM app_runtime;
+  IF to_regclass('public.lunch_setting') IS NOT NULL THEN
+    REVOKE INSERT, DELETE ON lunch_setting FROM app_runtime;
+    GRANT EXECUTE ON FUNCTION smazat_emaily() TO app_runtime;
+  END IF;
   REVOKE ALL ON schema_migrations FROM app_runtime;
 END $$;

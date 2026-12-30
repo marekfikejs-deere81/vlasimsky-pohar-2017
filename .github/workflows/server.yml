@@ -41,12 +41,21 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           WRANGLER_SEND_METRICS: 'false'
+          GID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GSECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           DB_URL: ${{ inputs.target == 'production' && secrets.NEON_PROD_RUNTIME_URL || secrets.NEON_TEST_RUNTIME_URL }}
         run: |
           case "$DB_URL" in postgresql://app_runtime:*|postgres://app_runtime:*) ;; *) echo "::error::Server musí používat roli app_runtime."; exit 1;; esac
-          E="--env="; N=turnaj-2017-api-test; if [ "$TARGET" = production ]; then E="--env production"; N=turnaj-2017-api; fi
-          npx wrangler deploy $E
-          printf '%s' "$DB_URL" | npx wrangler secret put DATABASE_URL $E
+          E="--env="; N=turnaj-2017-api-test; if [ "$TARGET" = production ]; then E="--env=production"; N=turnaj-2017-api; fi
+          npx wrangler deploy "$E"
+          printf '%s' "$DB_URL" | npx wrangler secret put DATABASE_URL "$E"
+          if [ -n "$GID" ] && [ -n "$GSECRET" ]; then
+            printf '%s' "$GID" | npx wrangler secret put GOOGLE_CLIENT_ID "$E"
+            printf '%s' "$GSECRET" | npx wrangler secret put GOOGLE_CLIENT_SECRET "$E"
+          else echo "::notice::Google klíče zatím chybí, pošta čeká ve frontě."; fi
+          # Šifrovací klíč vznikne jednou a nikdy se nevypisuje. Nový by zneplatnil spárování Gmailu.
+          LIST=$(npx wrangler secret list "$E" --format json) || { echo "::error::Nejde přečíst seznam tajemství."; exit 1; }
+          echo "$LIST" | grep -q '"TOKEN_ENCRYPTION_KEY"' || openssl rand -base64 48 | tr -d '\n' | npx wrangler secret put TOKEN_ENCRYPTION_KEY "$E"
           echo "URL=https://$N.marek-fikejs.workers.dev" >> "$GITHUB_ENV"
       - name: Kontrola běžícího serveru
         run: |

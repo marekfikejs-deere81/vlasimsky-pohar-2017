@@ -14,6 +14,10 @@ export const QUERIES = {
   stays: `SELECT team_id, name, address, map, web, players, coaches, parents,
             CASE WHEN supervisor_public THEN supervisor_name ELSE '' END AS sname, CASE WHEN supervisor_public THEN supervisor_phone ELSE '' END AS sphone,
             CASE WHEN supervisor_public THEN supervisor_email ELSE '' END AS semail FROM stay`,
+  lunchSetting: 'SELECT price, menu_sat, menu_sun, opens_at, closes_at FROM lunch_setting WHERE id = 1',
+  // Veřejně jen počty porcí, žádné e-maily.
+  orders: 'SELECT team_id, sat_players + sat_staff AS sat, sun_players + sun_staff AS sun FROM lunch_order',
+  contacts: "SELECT team_id FROM stay WHERE contact_email <> ''", // jen jestli tým může požádat o změnu
   tips: 'SELECT id, title, address, map, web FROM tip ORDER BY sort, id',
 };
 
@@ -27,18 +31,20 @@ export function modelFromDb(raw, { tournament, streams, teamFiles }) {
   const code = Object.fromEntries(raw.teams.map((t) => [t.id, t.code])), T = raw.tournament[0];
   const results = {};
   for (const p of raw.periods) (results[p.match_id] ||= []).push({ home: p.home_goals, away: p.away_goals, shootout: p.shootout });
+  const L = raw.lunchSetting[0], [d1, d2] = tournament.days;
+  const tour = { ...tournament, lunch: { ...tournament.lunch, price: L.price, menu: { [d1]: L.menu_sat, [d2]: L.menu_sun }, opensAt: L.opens_at, closesAt: L.closes_at } };
   const stays = { _ukazka: false };
   for (const s of raw.stays) stays[code[s.team_id]] = { name: s.name, address: s.address, map: s.map, web: s.web, people: { players: s.players, coaches: s.coaches, parents: s.parents } };
   const M = buildPublicModel({
-    tournament, streams, stays, results,
+    tournament: tour, streams, stays, results,
     teams: raw.teams.map((t) => ({ id: t.id, code: t.code, short: t.short, name: t.name, lines: [t.line1, t.line2], logoExt: teamFiles.find((f) => f.code === t.code)?.logoExt })),
     schedule: raw.blocks.map((b) => ({ id: b.id, day: b.day, start: toHHMM(b.start_min), end: toHHMM(b.end_min), kind: b.kind, title: b.title, ...(b.match_id == null ? {} : { match: b.match_id, home: code[b.home_team], away: code[b.away_team] }) })),
     lunches: raw.lunches.map((l) => ({ id: l.id, day: l.day, start: toHHMM(l.start_min), end: toHHMM(l.end_min), teams: l.teams.map((i) => code[i]) })),
     lots: Object.fromEntries(raw.lots.map((l) => [l.team_id, l.position])), manualOrder: T.manual_order,
     tips: raw.tips,
   });
-  for (const s of M.stays) { const r = raw.stays.find((x) => x.team_id === s.team); s.supervisor = r.sname ? { name: r.sname, phone: r.sphone, email: r.semail } : null; }
+  for (const s of M.stays) { const r = raw.stays.find((x) => x.team_id === s.team); s.canRequest = raw.contacts.some((c) => c.team_id === s.team); s.supervisor = r.sname ? { name: r.sname, phone: r.sphone, email: r.semail } : null; }
   // Vyměněné logo má adresu serveru, jinak si web nechá svůj soubor s otiskem.
   for (const t of M.teams) t.logoUpload = Object.fromEntries(raw.logos.filter((l) => l.team_id === t.id).map((l) => [l.variant, `/api/logo/${t.id}/${l.variant}?v=${l.version}`]));
-  return { ...M, staysSample: T.stays_sample, revision: Number(T.revision), lots: Object.fromEntries(raw.lots.map((l) => [l.team_id, l.position])) };
+  return { ...M, orders: Object.fromEntries(raw.orders.map((o) => [o.team_id, { [d1]: o.sat, [d2]: o.sun }])), staysSample: T.stays_sample, revision: Number(T.revision), lots: Object.fromEntries(raw.lots.map((l) => [l.team_id, l.position])) };
 }

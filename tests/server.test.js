@@ -7,10 +7,16 @@ import { migrate, seed } from '../db/apply.mjs';
 import { loadModel } from '../scripts/model.mjs';
 import { loadRaw, modelFromDb } from '../shared/db-model.js';
 import { planShift } from '../shared/shift.js';
+import * as L from '../worker/src/lunch.js';
+import * as P from '../worker/src/people.js';
+import { processOutbox, route } from '../worker/src/mail.js';
+import { MailError } from '../worker/src/gmail.js';
+import { lunchPdf } from '../worker/src/pdf.js';
+import { orderState, totalPrice, stampNow, deadlineText } from '../shared/orders.js';
 import * as A from '../worker/src/actions.js';
 
 const file = (f) => JSON.parse(readFileSync(`data/${f}.json`, 'utf8'));
-const statics = { tournament: file('turnaj'), streams: file('prenosy'), teamFiles: file('tymy') };
+const statics = { tournament: file('turnaj'), streams: file('prenosy'), teamFiles: file('tymy'), url: 'https://example.com/' };
 const SO = '2027-03-27', NE = '2027-03-28', who = 'test';
 let db, q;
 const exec = (sql, p) => (p ? db.query(sql, p) : db.exec(sql).then((r) => r.at(-1) || { rows: [] }));
@@ -29,7 +35,7 @@ test('Databáze dá webu stejný model jako soubory', async () => {
   const a = await model(), b = loadModel();
   for (const k of ['blocks', 'matches', 'lunches', 'tournament', 'streams', 'table']) assert.deepEqual(a[k], b[k], k);
   assert.deepEqual(a.teams.map(({ logoUpload, ...t }) => t), b.teams);
-  assert.deepEqual(a.stays, b.stays); assert.equal(a.staysSample, true);
+  assert.deepEqual(a.stays.map(({ canRequest, ...x }) => x), b.stays); assert.equal(a.staysSample, true);
   assert.deepEqual(a.tips.map(({ id, ...t }) => t), b.tips.map((t) => ({ title: t.title, address: t.address, map: t.map, web: t.web || '' })));
 });
 test('Server nesmí přidat správce ani mazat historii', async () => {
@@ -130,4 +136,82 @@ test('Tipy a loga', async () => {
   assert.match((await model()).teams[3].logoUpload.web, /^\/api\/logo\/4\/web\?v=\d+$/);
   for (const x of ['<svg><script>1</script></svg>', '<svg onload="x"></svg>', '<svg><image href="https://x.cz/a.png"/></svg>', '<html></html>']) await assert.rejects(A.saveLogo(q, 4, 'web', enc(x), who));
   await A.resetLogo(q, 4, 'web', who); assert.deepEqual((await model()).teams[3].logoUpload, {});
+});
+
+const at = (s) => { const [day, t] = s.split('T'); return { day, minute: hm(t) }; };
+const ORD = { sat_players: 17, sat_staff: 4, sun_players: 15, sun_staff: 0, email: 'tym@example.com' };
+const mails = (like) => q('SELECT * FROM mail_outbox WHERE dedupe_key LIKE $1 ORDER BY id', [like]);
+test('Objednávky: hranice 1. 3. 0:00 a 18. 3. 0:00 v pražském čase, jedno odeslání, dvojklik', async () => {
+  const { links } = await L.makeLinks(q, {}, who); assert.equal(links.length, 6);
+  const tok = (id) => links.find((l) => l.team === id).token, go = (id, t, rid = `pozadavek-${id}`) => L.submitOrder(q, tok(id), { ...ORD, requestId: rid }, at(t), statics);
+  await assert.rejects(go(2, '2027-02-28T23:59'), /spustíme 1\. 3\. 2027/);
+  await assert.rejects(go(2, '2027-03-18T0:00'), /uzavřené \(uzávěrka 17\. 3\. 2027 včetně/);
+  const a = await go(2, '2027-03-01T0:00'); assert.equal(a.order.version, 1);
+  assert.deepEqual(await go(2, '2027-03-01T0:01'), a); // stejný požadavek znovu
+  await assert.rejects(go(2, '2027-03-01T0:02', 'jiny-pozadavek'), /už je odeslaná/);
+  await go(3, '2027-03-17T23:59');
+  await assert.rejects(L.submitOrder(q, 'aaaaaaaa', ORD, at('2027-03-05T10:00'), statics), /neplatí/);
+  await assert.rejects(L.submitOrder(q, tok(4), { ...ORD, sat_staff: '', email: 'x', requestId: 'pozadavek-4' }, at('2027-03-05T10:00'), statics), (e) => Boolean(e.data.fields.sat_staff && e.data.fields.email));
+  assert.equal(totalPrice(ORD, 170), 36 * 170);
+  const [m] = await mails('order:2:%'); assert.equal(m.to_addr, 'tym@example.com'); assert.equal(m.cc_addr, 'marek.fikejs@gmail.com'); assert.match(m.body_text, /Cena: 36 × 170.Kč = 6.120.Kč/);
+  assert.equal((await mails('order:2:%')).length, 1);
+  const M = await model(); assert.deepEqual(M.orders[2], { [SO]: 21, [NE]: 15 }); assert.doesNotMatch(JSON.stringify(M), /tym@example/);
+  assert.doesNotMatch(JSON.stringify(await A.auditLog(q)), /tym@example/);
+  await L.makeLinks(q, { team: 2 }, who); await assert.rejects(L.orderView(q, tok(2), at('2027-03-05T10:00'), statics), /neplatí/);
+  assert.equal((await L.orderView(q, tok(3), at('2027-03-05T10:00'), statics)).team.name, 'Lokomotiva Veselí nad Lužnicí');
+});
+test('Termíny sedí i přes letní čas (UTC okamžiky)', () => {
+  const S = { opensAt: '2027-03-01T00:00', closesAt: '2027-03-18T00:00' }, s = (iso) => orderState(S, stampNow(new Date(iso)));
+  assert.equal(s('2027-02-28T22:59:59Z'), 'before'); assert.equal(s('2027-02-28T23:00:00Z'), 'open'); assert.equal(s('2027-03-17T22:59:59Z'), 'open'); assert.equal(s('2027-03-17T23:00:00Z'), 'closed');
+  assert.equal(stampNow(new Date('2027-03-28T06:00:00Z')), '2027-03-28T08:00'); assert.equal(deadlineText('2027-03-18T12:00'), '18. 3. 2027 v 12:00');
+});
+test('Správce: objednávka kdykoliv, ochrana verze, o změně ví původní i nový e-mail', async () => {
+  await assert.rejects(L.adminSaveOrder(q, 2, { ...ORD, version: null }, who, statics), /mezitím/);
+  await L.adminSaveOrder(q, 2, { ...ORD, sat_players: 18, email: 'novy@example.com', version: 1 }, who, statics);
+  const m = (await mails('order:2:2'))[0]; assert.equal(m.to_addr, 'tym@example.com, novy@example.com'); assert.match(m.body_text, /Původně: 36 porcí/);
+  await L.adminSaveOrder(q, 5, { ...ORD, email: '', version: null }, who, statics); assert.equal((await mails('order:5:1'))[0].to_addr, 'marek.fikejs@gmail.com');
+  await L.deleteOrder(q, 5, who); await L.adminSaveOrder(q, 5, { ...ORD, version: null, notify: false }, who, statics); assert.equal((await mails('order:5:1')).length, 0);
+  await assert.rejects(L.lunchSettings(q, { price: 170, opens_at: '2027-03-18T00:00', closes_at: '2027-03-01T00:00', summary_to: 'a@b.cz' }, who), /po spuštění/);
+  await assert.rejects(L.lunchWindow(q, 1, { from: '9:30', to: '10:20' }, who, statics), /hraje zápas/);
+  await L.lunchWindow(q, 1, { from: '10:45', to: '11:15' }, who, statics); await L.lunchWindow(q, 1, { from: '10:40', to: '11:10' }, who, statics);
+});
+test('Souhrny 15. 3. a 18. 3. v 8:00, každý jednou, s PDF', async () => {
+  assert.deepEqual(L.summaryTimes('2027-03-18T00:00'), [{ stage: 'pre', at: '2027-03-15T08:00' }, { stage: 'final', at: '2027-03-18T08:00' }]);
+  assert.equal(await L.queueDueSummary(q, at('2027-03-15T7:59'), statics), false);
+  assert.equal(await L.queueDueSummary(q, at('2027-03-15T8:00'), statics), true); assert.equal(await L.queueDueSummary(q, at('2027-03-15T9:00'), statics), false);
+  assert.equal(await L.queueDueSummary(q, at('2027-03-18T8:00'), statics), true);
+  const m = await mails('summary:%'); assert.equal(m.length, 2); assert.match(m[0].body_text, /NEOBJEDNALI \(3\)/); assert.match(m[0].subject, /objednalo 3 z 6/);
+  const pdf = await lunchPdf(await L.summaryData(q, statics), { regular: readFileSync('worker/fonts/DejaVuSans.ttf'), bold: readFileSync('worker/fonts/DejaVuSans-Bold.ttf') }, 'test'); assert.ok(pdf.length > 10000);
+});
+test('Změna počtu osob: jen přes kontakt, web se změní až po schválení', async () => {
+  const D = '2027-03-10T10:00', o = { ...statics, link: (t) => `https://example.com/potvrzeni.html#${t}` }, c = { ...statics, adminUrl: 'https://example.com/admin', notify: 'marek.fikejs@gmail.com' }, v = { players: 18, coaches: 4, parents: 22 };
+  const [s] = (await A.adminStays(q)).filter((x) => x.team_id === 3); await A.updateStay(q, 3, { ...s, contact_email: 'kontakt@example.com' }, who);
+  const people = async () => (await model()).stays.find((x) => x.team === 3).people;
+  assert.equal((await model()).stays.find((x) => x.team === 3).canRequest, true); assert.equal((await model()).stays.find((x) => x.team === 4).canRequest, false);
+  await assert.rejects(P.requestChange(q, 4, v, at(D), o), /kontaktní osoba/); await assert.rejects(P.requestChange(q, 3, { players: 17, coaches: 4, parents: 20 }, at(D), o), /stejné/);
+  await assert.rejects(P.requestChange(q, 3, v, at('2027-03-13T0:00'), o), /12\. 3\. 2027/);
+  await P.requestChange(q, 3, v, at('2027-03-12T23:59'), o);
+  let [m] = await mails('people:%:confirm'); assert.equal(m.to_addr, 'kontakt@example.com'); assert.equal((await A.auditLog(q)).some((r) => r.action.startsWith('people')), false); assert.equal((await P.adminRequests(q)).length, 0);
+  const tok = m.body_text.match(/#([a-z2-9]{32})/)[1];
+  assert.equal((await P.requestView(q, tok)).status, 'new'); await P.confirmRequest(q, tok, c); await P.confirmRequest(q, tok, c); // podruhé nevadí
+  assert.equal((await mails('people:%:info')).length, 1); assert.equal((await people()).players, 17);
+  const [r] = await P.adminRequests(q); await P.decide(q, r.id, { approve: true, ...v, parents: 21 }, who, statics); assert.deepEqual(await people(), { players: 18, coaches: 4, parents: 21 });
+  assert.match((await mails('people:%:done'))[0].body_text, /Hráči: 18\nTrenéři: 4\nRodiče: 21\nCelkem: 43/);
+  await assert.rejects(P.decide(q, r.id, { approve: true, ...v }, who, statics), /vyřízená/);
+  await P.requestChange(q, 3, { ...v, players: 30 }, at(D), o); m = (await mails('people:%:confirm')).at(-1); await P.confirmRequest(q, m.body_text.match(/#([a-z2-9]{32})/)[1], c);
+  const [r2] = await P.adminRequests(q); await assert.rejects(P.decide(q, r2.id, { approve: false, reason: '' }, who, statics), /Důvod/);
+  await P.decide(q, r2.id, { approve: false, reason: 'Hotel je plný.' }, who, statics); assert.equal((await people()).players, 18); assert.match((await mails('people:%:done')).at(-1).body_text, /Důvod: Hotel je plný\./);
+  for (let i = 0; i < 3; i++) await P.requestChange(q, 3, { ...v, players: 40 + i }, at(D), o);
+  await assert.rejects(P.requestChange(q, 3, { ...v, players: 50 }, at(D), o), /tři žádosti/);
+});
+test('Pošta: v testu jde vše jen Markovi, chyby se opakují, nejasné se neposílá dvakrát', async () => {
+  const env = { OWNER_EMAIL: 'marek.fikejs@gmail.com', MAIL_MODE: 'test' }, sent = [];
+  assert.equal(route({ ...env, MAIL_MODE: 'live' }, { to_addr: 'a@b.cz' }).to, 'a@b.cz');
+  await q(`UPDATE mail_outbox SET status = 'sent'`); await L.enqueue(q, 'x', 'x1', 'cizi@example.com', 'kopie@example.com', { subject: 'S', body: 'B' });
+  await processOutbox(q, env, async () => { throw new MailError('retry', 'limit'); }); let [m] = await mails('x1'); assert.equal(m.status, 'pending');
+  await q(`UPDATE mail_outbox SET next_attempt_at = now()`); await processOutbox(q, env, async (x) => { sent.push(x); return 'id'; }); [m] = await mails('x1'); assert.equal(m.status, 'sent');
+  assert.equal(sent.length, 1); assert.equal(sent[0].to, 'marek.fikejs@gmail.com'); assert.equal(sent[0].cc, null); assert.match(sent[0].body, /šlo na: cizi@example\.com, kopie kopie@/);
+  await L.enqueue(q, 'x', 'x2', 'a@b.cz', null, { subject: 'S', body: 'B' }); await processOutbox(q, env, async () => { throw new Error('spadlo'); }); [m] = await mails('x2'); assert.equal(m.status, 'unknown');
+  assert.equal(await processOutbox(q, env, async () => 'id'), 0);
+  await q('SELECT smazat_emaily()'); assert.equal((await mails('x1'))[0].to_addr, 'cizi@example.com'); // před 30. 6. 2027 nic nemaže
 });

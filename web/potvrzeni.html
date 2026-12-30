@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="icon" href="loga/web/VLA.png">
+<title>Změna počtu osob · Turnaj 4. tříd</title>
+<style>
+@font-face{font-family:Anton;src:url(fonts/anton-latin.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Anton;src:url(fonts/anton-latin-ext.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02BA}
+*{box-sizing:border-box}body{margin:0;background:#edf3f7;color:#152e48;font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(rgba(16,29,64,.78),rgba(16,29,64,.78)),#15244a url(grafika/hlavicka.jpg) center/cover;color:#fff;padding:14px;display:flex;align-items:center;gap:12px;border-bottom:5px solid #3d8fd1}
+header img{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:9px;padding:3px;display:block}h1{font:400 24px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0}header small{color:#cae8ff}
+.testbar{background:#a85500;color:#fff;text-align:center;font-weight:700;font-size:14px;padding:5px 10px}
+main{max-width:540px;margin:auto;padding:14px 14px 50px}.card{background:#fff;border:1px solid #d8e4ed;border-radius:12px;padding:14px;margin:0 0 12px}
+h2{font:400 21px/1.15 Anton,Impact,sans-serif;text-transform:uppercase;color:#15244a;margin:0 0 8px}h3{font-size:17px;margin:0 0 4px}p{margin:6px 0}small,.muted{color:#557184}a{color:#114b83}
+.team{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700}.team img{height:46px;width:67px;object-fit:contain}
+label{display:block;font-weight:600;font-size:15px;margin:10px 0 0}input{font:inherit;font-size:18px;width:100%;min-height:48px;border:1px solid #9fb4c5;border-radius:9px;padding:8px 12px;margin-top:3px;background:#fff;color:inherit}
+input[aria-invalid=true]{border:2px solid #b3261e}.err{color:#a3261b;font-weight:600;font-size:14px;display:block;min-height:0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.g3 b{display:block;font-size:22px}
+button{font:inherit;font-weight:700;width:100%;min-height:50px;border:1px solid #114b83;border-radius:10px;background:#114b83;color:#fff;cursor:pointer;margin-top:12px;padding:8px 14px}button.sec{background:#fff;color:#114b83}button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:3px solid #52afe3;outline-offset:1px}
+.ok{background:#e2f5ea;color:#0b5b3f;border-radius:10px;padding:12px;font-weight:600}.warn{background:#fff1e0;color:#7a3400;border-radius:10px;padding:12px;font-weight:600}.bad{background:#fdeae7;color:#93231a;border-radius:10px;padding:12px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:7px 4px;border-bottom:1px solid #dfe8ef;text-align:left}td.n,th.n{text-align:right}th{font-size:13px;color:#557184}
+.sum{display:flex;justify-content:space-between;font-size:19px;font-weight:800;border-top:2px solid #15244a;margin-top:12px;padding-top:10px}
+</style>
+</head>
+<body>
+<header><a href="./" aria-label="Na web turnaje"><img src="loga/turnaj/turnaj.svg" alt=""></a><div><h1>Změna počtu osob</h1><small>Turnaj 4. tříd · Vlašim 27.–28. 3. 2027</small></div></header>
+<div class="testbar" id="testbar" hidden>TEST – zkušební data</div>
+<main id="app"><p>Načítání…</p></main>
+<script type="module">
+import { connect, esc } from './shared/client.js';
+const app = document.getElementById('app'), token = location.hash.slice(1);
+const row = (t, p) => `<h3 style="margin-top:12px">${t}</h3><div class="g3">${[['players', 'hráči'], ['coaches', 'trenéři'], ['parents', 'rodiče']].map(([k, l]) => `<div><b>${p[k] ?? '–'}</b><small>${l}</small></div>`).join('')}</div>`;
+const DONE = { confirmed: ['ok', 'Žádost je potvrzená. Ověříme kapacitu ubytování a dáme vám vědět e-mailem. Do té doby platí původní počet.'], approved: ['ok', 'Změna je schválená a platí.'], rejected: ['bad', 'Změnu nebylo možné potvrdit, platí původní počet. Důvod máte v e-mailu.'], replaced: ['warn', 'Tuhle žádost nahradila novější.'], expired: ['warn', 'Platnost odkazu vypršela. Pošlete žádost z webu znovu.'] };
+let call, R, err = '';
+function render() {
+  const d = DONE[R.status];
+  app.innerHTML = `<div class="card"><h2>${esc(R.name)}</h2>${d ? `<div class="${d[0]}" role="status">${d[1]}</div>` : '<p>Potvrďte prosím změnu počtu ubytovaných osob.</p>'}${row('Původně', R.old)}${row('Nově', R)}${err ? `<div class="bad" role="alert">${esc(err)}</div>` : ''}${d ? '' : '<button id="go">Potvrdit změnu</button><p class="muted">Pokud jste o změnu nežádali, stránku zavřete. Nic se nezmění.</p>'}</div>`;
+  const b = document.getElementById('go');
+  if (b) b.onclick = async () => { b.disabled = true; err = ''; try { await call('POST', '/api/people/confirm', {}); R.status = 'confirmed'; } catch (e) { err = e.message; } render(); };
+}
+try { ({ call } = await connect(token)); R = await call('GET', '/api/people/confirm'); render(); }
+catch (e) { app.innerHTML = `<div class="card"><div class="bad" role="alert">${esc(e.message)}</div><p>Kontakt: Marek Fikejs, <a href="tel:+420605088308">605 088 308</a></p></div>`; }
+</script>
+</body>
+</html>

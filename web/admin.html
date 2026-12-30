@@ -35,7 +35,7 @@ h2{font-size:20px;margin:16px 0 8px}h3{font-size:17px;margin:0 0 6px}p{margin:6p
 .third{border-top:1px solid #dfe8ef;margin-top:10px;padding-top:10px}
 .step{display:grid;grid-template-columns:1fr 52px 58px 52px;gap:8px;align-items:center;margin:6px 0}.step button{font-size:24px;line-height:1;padding:0;min-height:52px}.step input{text-align:center;font-size:22px;font-weight:800;min-height:52px;padding:4px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.row>*{flex:0 1 auto}.grow{flex:1 1 140px}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}.g3>*{min-width:0}input[type=time],input[type=datetime-local]{min-width:0;padding-left:6px;padding-right:4px}[data-window] button{padding:8px 4px}
 @media(max-width:520px){.g2{grid-template-columns:1fr}}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}td,th{padding:6px 4px;border-bottom:1px solid #dfe8ef;text-align:left}th{font-size:12px;color:#557184}td.n,th.n{text-align:center}
 del{color:#6d8294}.tm{white-space:nowrap;font-size:14px}.ord{display:grid;grid-template-columns:28px 1fr 48px 48px;gap:8px;align-items:center;margin:6px 0}.ord button{padding:0;font-size:20px}
@@ -52,14 +52,15 @@ details>summary{cursor:pointer;font-weight:700;min-height:32px;display:list-item
 <script type="module">
 import { toHHMM, toMinutes, dayText, pragueParts, blockAt } from './shared/schedule.js';
 import { periodPoints, awaitsShootout } from './shared/ranking.js';
-import { planShift, endCandidates } from './shared/shift.js';
+import { planShift, endCandidates, lunchWarnings } from './shared/shift.js';
+import { FIELDS, portions, dayPortions, totalPrice, czk, orderState, stamp, dateText, deadlineText } from './shared/orders.js';
 
 const $ = (id) => document.getElementById(id), app = $('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const params = new URLSearchParams(location.search), TEST = params.get('api') === 'test', KEY = TEST ? 't17_admin_test' : 't17_admin';
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch { /* soukromý režim */ } } };
 let api = '', auth = store.get(), M = null, S = null, files = {}, tab = 'vysledky', msg = null, openMatch = null, editing = null, dirty = false, busy = false, testTime = '';
-let end = { block: null, at: '', mode: '', lunch: null }, man = { block: '', minutes: '', lunch: null }, order = null, lotOrder = null, audit = null;
+let end = { block: null, at: '', mode: '', lunch: null }, man = { block: '', minutes: '', lunch: null }, order = null, lotOrder = null, audit = null, posta = null, links = null, copied = null;
 
 const team = (id) => M.teams.find((t) => t.id === id), nm = (id) => esc(team(id).short);
 const src = (t, v = 'web') => (t.logoUpload?.[v] ? api + t.logoUpload[v] : files[t.id]?.[v] || t.logo[v]);
@@ -177,7 +178,7 @@ function tabRozpis() {
 // ---------- týmy, tipy, historie ----------
 const inp = (label, name, v, extra = '') => `<label>${label}<input name="${name}" value="${esc(v ?? '')}" ${extra}></label>`;
 function tabTymy() {
-  return `<div class="card"><label class="chk" style="margin:0"><input type="checkbox" data-sample ${M.staysSample ? 'checked' : ''}><span>Na webu ukazovat upozornění „Ukázkové údaje“ u ubytování<br><small>Odškrtni, až budou všechny údaje skutečné.</small></span></label></div>
+  return `${requestsHtml()}<div class="card"><label class="chk" style="margin:0"><input type="checkbox" data-sample ${M.staysSample ? 'checked' : ''}><span>Na webu ukazovat upozornění „Ukázkové údaje“ u ubytování<br><small>Odškrtni, až budou všechny údaje skutečné.</small></span></label></div>
   ${M.teams.map((t) => { const s = S.stays.find((x) => x.team_id === t.id); return `<div class="card"><details><summary><span class="tname" style="display:inline-flex;vertical-align:middle">${logo(t.id)}${esc(t.name)}</span></summary>
     <form data-team="${t.id}"><div class="g2">${inp('Název', 'name', t.name, 'required maxlength="60"')}${inp('Krátký název', 'short', t.short, 'required maxlength="14"')}${inp('V tabulce, 1. řádek', 'line1', t.lines[0], 'required maxlength="24"')}${inp('V tabulce, 2. řádek', 'line2', t.lines[1], 'maxlength="24"')}</div><div class="row"><button class="pri">Uložit název</button></div></form>
     <h3 style="margin-top:16px">Logo</h3>${[['web', 'Web (světlé pozadí)', ''], ['stadium', 'Stadion (černé pozadí)', 'dark']].map(([v, l, c]) => `<div class="lg"><img class="${c}" src="${esc(src(t, v))}" alt=""><span class="grow">${l}</span><label class="btn" style="margin:0;font-weight:500;font-size:16px">Nahradit<input type="file" accept="image/png,image/webp,image/svg+xml" data-logo="${t.id}:${v}" hidden></label>${t.logoUpload[v] ? `<button type="button" data-logoreset="${t.id}:${v}">Vrátit původní</button>` : ''}</div>`).join('')}<small>PNG, WebP nebo SVG do 1 MB, nejlépe s průhledným pozadím.</small>
@@ -187,7 +188,26 @@ function tabTymy() {
 }
 const tipForm = (t) => `<form data-tip="${t?.id ?? ''}">${inp('Název', 'title', t?.title, 'required')}${inp('Adresa', 'address', t?.address)}<div class="g2">${inp('Odkaz na mapu', 'map', t?.map, 'type="url" placeholder="https://"')}${inp('Web', 'web', t?.web, 'type="url" placeholder="https://"')}</div><div class="row"><button class="pri">${t ? 'Uložit' : 'Přidat tip'}</button>${t ? `<button type="button" class="del" data-tipdel="${t.id}">Smazat</button>` : ''}</div></form>`;
 const tabTipy = () => `<p class="muted">Pořadí tady je stejné jako na webu.</p>${M.tips.map((t, i) => `<div class="card"><div class="row" style="margin:0;flex-wrap:nowrap"><details class="grow"><summary>${esc(t.title)}</summary>${tipForm(t)}</details><button type="button" data-tipmv="${t.id}:-1" ${i ? '' : 'disabled'} aria-label="Výš">↑</button><button type="button" data-tipmv="${t.id}:1" ${i < M.tips.length - 1 ? '' : 'disabled'} aria-label="Níž">↓</button></div></div>`).join('')}<div class="card"><h3>Nový tip</h3>${tipForm()}</div>`;
-const ACT = { 'period.save': 'Zápis třetiny', 'period.change': 'Oprava třetiny', 'period.delete': 'Smazaná třetina', 'order.manual': 'Ruční pořadí', 'order.auto': 'Automatické pořadí', 'lot.set': 'Los', 'lot.clear': 'Zrušený los', 'schedule.shift': 'Posun programu', 'schedule.undo': 'Posun vrácen', 'team.update': 'Název týmu', 'stay.update': 'Ubytování a kontakty', 'stay.sample': 'Upozornění u ubytování', 'tip.add': 'Nový tip', 'tip.update': 'Úprava tipu', 'tip.delete': 'Smazaný tip', 'tip.move': 'Pořadí tipů', 'logo.set': 'Nové logo', 'logo.reset': 'Původní logo', 'admin.add': 'Nový správce' };
+// ---------- obědy a pošta ----------
+const linkUrl = (tok) => new URL(`obedy.html${TEST ? `?api=test&cas=${testTime || `${S.lunch.settings.opens_at.slice(0, 10)}T10:00`}` : ''}#${tok}`, location.href).href;
+const linkMsg = (l) => `Dobrý den,\nposílám odkaz pro objednávku obědů týmu ${team(l.team).name} na turnaj 4. tříd ve Vlašimi (27.–28. 3. 2027):\n${linkUrl(l.token)}\n\nObjednávky přijímáme od ${dateText(S.lunch.settings.opens_at.slice(0, 10))} do ${deadlineText(S.lunch.settings.closes_at)}. Odeslat jde jen jednou, změny pak řešte se mnou.\n\nMarek Fikejs, 605 088 308`;
+function tabObedy() {
+  const L = S.lunch, C = L.settings, O = L.orders.filter((o) => o.version), miss = L.orders.filter((o) => !o.version), sum = (f) => O.reduce((a, o) => a + f(o), 0), st = orderState({ opensAt: C.opens_at, closesAt: C.closes_at }, stamp(now()));
+  const warn = lunchWarnings(M.blocks, M.matches, M.lunches);
+  return `<div class="card"><h3>${{ before: `Objednávky se spustí ${dateText(C.opens_at.slice(0, 10))}`, open: `Objednávky běží do ${deadlineText(C.closes_at)}`, closed: 'Objednávky jsou uzavřené' }[st]}</h3><p>Objednalo <b>${O.length} z ${L.orders.length}</b> týmů. Porcí: sobota <b>${sum((o) => dayPortions(o, 0))}</b>, neděle <b>${sum((o) => dayPortions(o, 1))}</b>, celkem <b>${sum(portions)}</b> za <b>${czk(sum(portions) * C.price)}</b>.</p>${miss.length ? `<p>Chybí: ${miss.map((o) => nm(o.team_id)).join(', ')}</p>` : ''}<div class="row"><button type="button" data-pdf>Stáhnout PDF souhrn</button><button type="button" data-summary>Poslat souhrn e-mailem</button></div></div>
+  <h2>Objednávky</h2>${L.orders.map((o) => `<div class="card"><details><summary><span class="tname" style="display:inline-flex;vertical-align:middle">${logo(o.team_id)}${esc(o.name)}</span> <small>${o.version ? `${dayPortions(o, 0)} + ${dayPortions(o, 1)} porcí, ${czk(totalPrice(o, C.price))}` : 'neobjednáno'}</small></summary>
+    <form data-order="${o.team_id}">${M.tournament.days.map((d, i) => `<p style="margin-bottom:0"><b>${dayText(d)}</b></p><div class="g3" style="grid-template-columns:repeat(2,minmax(0,1fr))">${FIELDS.filter((f) => f[1] === i).map(([k, , l]) => inp(l[0].toUpperCase() + l.slice(1), k, o[k], 'inputmode="numeric" pattern="[0-9]*" maxlength="2" required')).join('')}</div>`).join('')}${inp('E-mail objednatele', 'email', o.email, 'type="email"')}<label class="chk"><input type="checkbox" name="notify" checked><span>Poslat potvrzení e-mailem</span></label><div class="row"><button class="pri">Uložit objednávku</button>${o.version ? `<button type="button" class="del" data-orderdel="${o.team_id}">Smazat objednávku</button>` : ''}</div>${o.version ? `<small>Naposledy ${new Date(o.updated_at).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague' })}, ${esc(o.updated_by)}</small>` : ''}</form></details></div>`).join('')}
+  <h2>Odkazy pro týmy</h2><div class="card">${links ? `<div class="warn"><b>Zkopíruj si je teď.</b> Po odchodu z téhle záložky už je neuvidíš, jen vytvoříš nové.</div>${links.map((l, i) => `<div class="row" style="border-bottom:1px solid #dfe8ef;padding-bottom:8px"><span class="tname grow">${logo(l.team)}<b>${nm(l.team)}</b></span><button type="button" data-copy="${i}">${copied === i ? 'Zkopírováno' : 'Kopírovat zprávu'}</button><a class="btn" style="text-decoration:none" href="${esc(linkUrl(l.token))}" target="_blank" rel="noopener">Otevřít</a></div>`).join('')}` : `<p>Každý tým má vlastní odkaz. ${L.orders.some((o) => o.link_at) ? `Vytvořené: ${L.orders.filter((o) => o.link_at).map((o) => nm(o.team_id)).join(', ')}.` : 'Zatím nejsou vytvořené.'}</p>`}<div class="row"><button type="button" data-links="0">Vytvořit nové odkazy všem</button></div><details><summary>Jen jednomu týmu</summary><div class="row">${M.teams.map((t) => `<button type="button" data-links="${t.id}">${esc(t.short)}</button>`).join('')}</div></details><small>Nové odkazy zneplatní předchozí. Týmům je rozešli až po přepnutí domény.</small></div>
+  <h2>Časy obědů</h2><div class="card">${M.lunches.map((l) => { const w = warn.filter((x) => x.lunch === l.id); return `<form data-window="${l.id}"><b>${dayText(l.day)}: ${l.teams.map(nm).join(' + ')}</b><div class="g3" style="align-items:end">${inp('Od', 'from', toHHMM(l.from).padStart(5, '0'), 'type="time" required')}${inp('Do', 'to', toHHMM(l.to).padStart(5, '0'), 'type="time" required')}<button style="margin-top:3px">Uložit</button></div>${w.length ? `<div class="warn">${w.map((x) => `${nm(x.team)}: ${esc(x.text)}`).join('<br>')}</div>` : ''}</form>`; }).join('<hr style="border:0;border-top:1px solid #dfe8ef;margin:12px 0">')}</div>
+  <h2>Nastavení</h2><div class="card"><form data-lset>${inp('Cena za oběd (Kč)', 'price', C.price, 'inputmode="numeric" pattern="[0-9]*" required')}${inp('Menu sobota', 'menu_sat', C.menu_sat, 'maxlength="300"')}${inp('Menu neděle', 'menu_sun', C.menu_sun, 'maxlength="300"')}<div class="g2">${inp('Spuštění objednávek', 'opens_at', C.opens_at, 'type="datetime-local" required')}${inp('Uzavření objednávek', 'closes_at', C.closes_at, 'type="datetime-local" required')}</div><small>18. 3. 0:00 znamená, že objednat jde do 17. 3. včetně.</small>${inp('Kopie potvrzení a souhrny chodí na', 'summary_to', C.summary_to, 'type="email" required')}<div class="row"><button class="pri">Uložit nastavení</button></div></form></div>`;
+}
+const MS = { pending: 'čeká', sending: 'odesílá se', sent: 'odesláno', failed: 'neodešlo', unknown: 'nejisté' };
+const tabPosta = () => (posta ? `<div class="card"><h3>Gmail</h3>${posta.gmail ? `<p>Spárovaný účet <b>${esc(posta.gmail.account_email)}</b>.</p>` : `<div class="warn">Gmail není spárovaný. Zprávy čekají ve frontě a po spárování odejdou.</div>`}<p>${posta.live ? 'Pošta jde <b>skutečným příjemcům</b>.' : 'Zkušební režim: všechno chodí <b>jen tobě</b> a v textu je, komu by to šlo.'}</p><div class="row"><button type="button" class="${posta.gmail ? '' : 'pri'}" data-gmail ${posta.ready ? '' : 'disabled'}>${posta.gmail ? 'Spárovat znovu' : 'Spárovat Gmail'}</button><button type="button" data-mailtest>Poslat zkušební e-mail</button></div>${posta.ready ? '' : '<p class="muted">Párování půjde, až budou na GitHubu klíče od Googlu.</p>'}</div>
+  <h2>Zprávy</h2>${posta.rows.map((m) => `<div class="card"><b>${esc(m.subject)}</b><br><small>${esc(m.to_addr)}${m.cc_addr ? `, kopie ${esc(m.cc_addr)}` : ''} · ${new Date(m.sent_at || m.created_at).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })} · <b>${MS[m.status]}</b></small>${m.last_error ? `<div class="warn">${esc(m.last_error)}</div>` : ''}${m.body_text ? `<details><summary>Text zprávy</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px">${esc(m.body_text).replace(/https:\/\/\S+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</div></details>` : ''}${['failed', 'unknown'].includes(m.status) ? `<div class="row"><button type="button" data-retry="${m.id}">Poslat znovu</button></div>` : ''}</div>`).join('') || '<p class="muted">Zatím žádná zpráva.</p>'}` : '<p>Načítání…</p>');
+function requestsHtml() {
+  return S.requests.map((r) => `<div class="card live"><h3>${nm(r.team_id)} žádá o změnu počtu osob</h3><p>Kontaktní osoba potvrdila ${new Date(r.confirmed_at).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague' })}. Nejdřív ověř kapacitu v hotelu.</p><form data-req="${r.id}"><div class="g3">${[['players', 'Hráči'], ['coaches', 'Trenéři'], ['parents', 'Rodiče']].map(([k, l]) => inp(`${l} (teď ${r.old[k] ?? '–'})`, k, r[k], 'inputmode="numeric" pattern="[0-9]*" required')).join('')}</div><div class="row"><button class="pri">Schválit a poslat potvrzení</button></div></form><form data-rej="${r.id}">${inp('Nebo zamítnout, důvod pro tým', 'reason', '', 'required maxlength="300"')}<div class="row"><button class="del">Zamítnout a poslat e-mail</button></div></form></div>`).join('');
+}
+const ACT = { 'lunch.order': 'Objednávka obědů', 'lunch.delete': 'Smazaná objednávka', 'lunch.settings': 'Nastavení obědů', 'lunch.window': 'Čas oběda', 'lunch.links': 'Nové odkazy na obědy', 'lunch.summary': 'Souhrn obědů odeslán', 'people.confirm': 'Žádost o změnu počtu', 'people.approve': 'Změna počtu schválena', 'people.reject': 'Změna počtu zamítnuta', 'gmail.paired': 'Spárovaný Gmail', 'period.save': 'Zápis třetiny', 'period.change': 'Oprava třetiny', 'period.delete': 'Smazaná třetina', 'order.manual': 'Ruční pořadí', 'order.auto': 'Automatické pořadí', 'lot.set': 'Los', 'lot.clear': 'Zrušený los', 'schedule.shift': 'Posun programu', 'schedule.undo': 'Posun vrácen', 'team.update': 'Název týmu', 'stay.update': 'Ubytování a kontakty', 'stay.sample': 'Upozornění u ubytování', 'tip.add': 'Nový tip', 'tip.update': 'Úprava tipu', 'tip.delete': 'Smazaný tip', 'tip.move': 'Pořadí tipů', 'logo.set': 'Nové logo', 'logo.reset': 'Původní logo', 'admin.add': 'Nový správce' };
 function auditText(r) {
   const a = r.after || {}, b = r.before || {}, p = (x) => `${x.home}:${x.away}${x.shootout ? ` (nájezdy ${nm(match(x.match)[x.shootout])})` : ''}`;
   if (r.action.startsWith('period')) { const x = r.after || r.before, m = match(x.match); return `č. ${m.id} ${nm(m.home)} – ${nm(m.away)}, ${x.no}. třetina: ${r.before && r.after ? `${p(b)} → ${p(a)}` : p(x)}`; }
@@ -196,21 +216,30 @@ function auditText(r) {
 }
 const tabHistorie = () => (audit ? `<div class="card"><p class="muted">Posledních 200 změn.</p><table>${audit.map((r) => `<tr><td><small>${new Date(r.at).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></td><td><b>${ACT[r.action] || esc(r.action)}</b><br>${auditText(r)}</td></tr>`).join('') || '<tr><td>Zatím žádná změna.</td></tr>'}</table></div>` : '<p>Načítání…</p>');
 
-const TABS = { vysledky: ['Výsledky', tabVysledky], poradi: ['Pořadí a los', tabPoradi], rozpis: ['Rozpis', tabRozpis], tymy: ['Týmy', tabTymy], tipy: ['Tipy', tabTipy], historie: ['Historie', tabHistorie] };
+const TABS = { vysledky: ['Výsledky', tabVysledky], poradi: ['Pořadí a los', tabPoradi], rozpis: ['Rozpis', tabRozpis], tymy: ['Týmy', tabTymy], obedy: ['Obědy', tabObedy], posta: ['Pošta', tabPosta], tipy: ['Tipy', tabTipy], historie: ['Historie', tabHistorie] };
 function render(keep = true) {
   $('logout').hidden = false; $('who').textContent = auth.email;
   const open = keep ? [...app.querySelectorAll('details[open]')].map((d) => d.querySelector('summary').textContent) : [], y = scrollY, had = Boolean(msg);
-  app.innerHTML = `<div id="tabs">${Object.entries(TABS).map(([k, [n]]) => `<button type="button" class="${k === tab ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>${banner()}${TABS[tab][1]()}`;
+  app.innerHTML = `<div id="tabs">${Object.entries(TABS).map(([k, [n]]) => `<button type="button" class="${k === tab ? 'on' : ''}" data-tab="${k}">${n}${k === 'tymy' && S.requests.length ? ` (${S.requests.length})` : ''}</button>`).join('')}</div>${banner()}${TABS[tab][1]()}`;
   app.querySelectorAll('details').forEach((d) => { if (open.includes(d.querySelector('summary').textContent)) d.open = true; });
   if (had) { const m = app.querySelector('.msg'), top = m.getBoundingClientRect().top + scrollY; scrollTo(0, y); if (y > top) { m.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9;box-shadow:0 4px 16px #0004'; setTimeout(() => m.remove(), 6000); } } else scrollTo(0, y);
 }
+async function showMail() { if (!posta) render(); try { posta = await call('GET', '/api/admin/mail'); } catch (e) { if (e.silent) return; say(e.message, true); } if (tab === 'posta') render(); }
 async function showAudit() { audit = null; render(); try { audit = (await call('GET', '/api/admin/audit')).rows; } catch (e) { if (e.silent) return; audit = []; say(e.message, true); } if (tab === 'historie') render(); }
 
 // ---------- ovládání ----------
 app.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b || !M || !auth) return;
   const d = b.dataset, key = (v) => { const [m, n] = v.split(':'); return `/api/admin/matches/${m}/periods/${n}`; };
-  if (d.tab) { if (dirty && !confirm('Neuložené změny se ztratí. Pokračovat?')) return; dirty = false; tab = d.tab; order = lotOrder = null; editing = null; render(false); scrollTo(0, 0); if (tab === 'historie') showAudit(); }
+  if (d.tab) { if (dirty && !confirm('Neuložené změny se ztratí. Pokračovat?')) return; dirty = false; tab = d.tab; order = lotOrder = null; editing = null; render(false); scrollTo(0, 0); links = copied = null; if (tab === 'historie') showAudit(); if (tab === 'posta') showMail(); }
+  else if (d.links) { if (!confirm(d.links === '0' ? 'Vytvořit nové odkazy všem týmům? Dosavadní přestanou platit.' : 'Vytvořit nový odkaz? Dosavadní přestane platit.')) return; busy = true; b.disabled = true; try { links = (await call('POST', '/api/admin/links', d.links === '0' ? {} : { team: +d.links })).links; copied = null; await load(); } catch (x) { if (!x.silent) say(x.message, true); } busy = false; if (auth) render(); }
+  else if (d.copy) { try { await navigator.clipboard.writeText(linkMsg(links[+d.copy])); copied = +d.copy; } catch { say('Kopírování se nepovedlo. Otevři odkaz a zkopíruj ho z adresního řádku.', true); } render(); }
+  else if (d.orderdel) { if (confirm('Smazat objednávku? Tým pak může objednat znovu svým odkazem.')) { await save('DELETE', `/api/admin/orders/${d.orderdel}`, null, 'Objednávka smazaná.'); if (auth) render(); } }
+  else if ('summary' in d) { await save('POST', '/api/admin/summary', {}, 'Souhrn je ve frontě k odeslání.'); if (auth) render(); }
+  else if ('pdf' in d) { b.disabled = true; try { const x = await fetch(`${api}/api/admin/souhrn.pdf`, { headers: { Authorization: `Bearer ${auth.session}` } }); if (!x.ok) throw new Error('PDF se nepodařilo vytvořit.'); const a = document.createElement('a'); a.href = URL.createObjectURL(await x.blob()); a.download = 'souhrn-obedu.pdf'; a.click(); } catch (x) { say(x.message, true); } render(); }
+  else if ('gmail' in d) { try { location.href = (await call('POST', '/api/admin/gmail/start', {})).url; } catch (x) { if (!x.silent) { say(x.message, true); render(); } } }
+  else if ('mailtest' in d) { if (await save('POST', '/api/admin/mail/test', {}, 'Zkušební e-mail je ve frontě.')) showMail(); else if (auth) render(); }
+  else if (d.retry) { await save('POST', `/api/admin/mail/${d.retry}/retry`, {}, 'Zpráva půjde znovu.'); if (auth) showMail(); }
   else if (d.open) { openMatch = openMatch === +d.open ? null : +d.open; editing = null; dirty = false; render(); }
   else if (d.step) { const [w, n] = d.step.split(':'), i = b.closest('form').elements[w]; i.value = Math.min(99, Math.max(0, (parseInt(i.value, 10) || 0) + +n)); dirty = true; }
   else if ('edit' in d) { editing = d.edit || null; dirty = false; render(); }
@@ -228,18 +257,23 @@ app.addEventListener('click', async (e) => {
   else if (d.tipdel) { if (confirm('Opravdu smazat tip?')) { await save('DELETE', `/api/admin/tips/${d.tipdel}`, null, 'Tip smazaný.'); if (auth) render(); } }
 });
 app.addEventListener('submit', async (e) => {
-  const f = e.target, d = f.dataset; if (!d.period && !d.team && !d.stay && d.tip === undefined) return;
+  const f = e.target, d = f.dataset; if (!Object.keys(d).length) return;
   e.preventDefault();
   const v = Object.fromEntries(new FormData(f)); let ok;
   if (d.period) { const [m, n] = d.period.split(':'), p = match(+m).periods[n - 1] || null, g = (x) => (/^\d{1,2}$/.test(x) ? +x : null), home = g(v.home), away = g(v.away); ok = await save('PUT', `/api/admin/matches/${m}/periods/${n}`, { home, away, shootout: p && home === away ? p.shootout : null, known: p }, `${n}. třetina uložená: ${v.home}:${v.away}.`); editing = null; }
   else if (d.team) ok = await save('PUT', `/api/admin/teams/${d.team}`, v, 'Název uložený.');
+  else if (d.order) ok = await save('PUT', `/api/admin/orders/${d.order}`, { ...v, notify: f.elements.notify.checked, version: S.lunch.orders.find((o) => o.team_id === +d.order).version ?? null }, 'Objednávka uložená.');
+  else if (d.window) ok = await save('PUT', `/api/admin/lunch-windows/${d.window}`, v, 'Čas oběda uložený.');
+  else if ('lset' in d) ok = await save('PUT', '/api/admin/lunch-settings', v, 'Nastavení obědů uložené.');
+  else if (d.req) ok = await save('POST', `/api/admin/requests/${d.req}`, { approve: true, ...Object.fromEntries(['players', 'coaches', 'parents'].map((k) => [k, /^\d+$/.test(v[k]) ? +v[k] : null])) }, 'Změna platí, tým dostane e-mail.');
+  else if (d.rej) { if (!confirm('Zamítnout žádost a poslat týmu e-mail?')) return; ok = await save('POST', `/api/admin/requests/${d.rej}`, { approve: false, reason: v.reason }, 'Žádost je zamítnutá, tým dostane e-mail.'); }
   else if (d.stay) ok = await save('PUT', `/api/admin/stays/${d.stay}`, { ...v, supervisor_public: f.elements.supervisor_public.checked }, 'Ubytování a kontakty uložené.');
   else ok = await save(d.tip ? 'PUT' : 'POST', `/api/admin/tips${d.tip ? `/${d.tip}` : ''}`, v, 'Tip uložený.');
   if (!auth) return;
   if (ok || d.period) render();
   else { const m = msg; msg = null; f.querySelector('.msg')?.remove(); f.insertAdjacentHTML('beforeend', `<div class="msg err" role="alert" style="margin-top:10px">${esc(m.t)}</div>`); document.querySelectorAll('main button').forEach((b) => { b.disabled = false; }); } // vyplněné údaje zůstanou
 });
-app.addEventListener('input', (e) => { if (e.target.closest('form[data-period],form[data-team],form[data-stay],form[data-tip]')) dirty = true; });
+app.addEventListener('input', (e) => { if (e.target.closest('form[data-period],form[data-team],form[data-stay],form[data-tip],form[data-order],form[data-window],form[data-lset],form[data-req],form[data-rej]')) dirty = true; });
 app.addEventListener('change', async (e) => {
   const t = e.target, d = t.dataset;
   if (d.tt) { const [day, time] = ['d', 't'].map((k) => app.querySelector(`[data-tt=${k}]`).value); testTime = day && time ? `${day}T${time}` : ''; end = { block: null, at: '', mode: '', lunch: null }; try { await load(); } catch (x) { if (x.silent) return; say(x.message, true); } render(); }
@@ -254,7 +288,7 @@ addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 
 async function enter() { await load(); const c = blockAt(M.blocks, now()); if (c?.match != null) openMatch = c.match; render(false); }
 // Druhý telefon: čerstvý stav po 10 s, ale nikdy pod rukama při psaní nebo rozdělaném posunu.
-setInterval(async () => { if (!auth || !M || dirty || busy || document.hidden || editing || order || lotOrder || end.mode || end.at || man.block || ['tymy', 'tipy', 'historie'].includes(tab) || /INPUT|SELECT/.test(document.activeElement?.tagName)) return; try { const rev = M.revision; await load(); if (!dirty && !busy && (rev !== M.revision || tab === 'rozpis')) render(); } catch { /* další pokus za 10 s */ } }, 10000);
+setInterval(async () => { if (!auth || !M || dirty || busy || document.hidden || editing || order || lotOrder || end.mode || end.at || man.block || ['tymy', 'tipy', 'historie', 'obedy', 'posta'].includes(tab) || /INPUT|SELECT/.test(document.activeElement?.tagName)) return; try { const rev = M.revision; await load(); if (!dirty && !busy && (rev !== M.revision || tab === 'rozpis')) render(); } catch { /* další pokus za 10 s */ } }, 10000);
 
 async function start() {
   $('testbar').hidden = !TEST; if (TEST) $('home').href = './?api=test';
@@ -265,7 +299,8 @@ async function start() {
   if (!api) { app.innerHTML = '<div class="card login"><h3>Admin připravujeme</h3><p>Ostrý Admin zapneme po vyzkoušení.</p><p><a href="./">Zpět na web turnaje</a></p></div>'; return; }
   if (params.get('token')) return reset(params.get('token'));
   if (!auth) return login();
-  try { await enter(); } catch (e) { if (!e.silent) { say(e.message, true); login(); } }
+  if (params.get('gmail')) { const g = params.get('gmail'); say(g === 'ok' ? 'Gmail je spárovaný.' : g, g !== 'ok'); tab = 'posta'; history.replaceState(null, '', TEST ? '?api=test' : location.pathname); }
+  try { await enter(); if (tab === 'posta') showMail(); } catch (e) { if (!e.silent) { say(e.message, true); login(); } }
 }
 start();
 </script>

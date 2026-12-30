@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="icon" href="loga/web/VLA.png">
+<title>Objednávka obědů · Turnaj 4. tříd</title>
+<style>
+@font-face{font-family:Anton;src:url(fonts/anton-latin.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Anton;src:url(fonts/anton-latin-ext.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02BA}
+*{box-sizing:border-box}body{margin:0;background:#edf3f7;color:#152e48;font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(rgba(16,29,64,.78),rgba(16,29,64,.78)),#15244a url(grafika/hlavicka.jpg) center/cover;color:#fff;padding:14px;display:flex;align-items:center;gap:12px;border-bottom:5px solid #3d8fd1}
+header img{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:9px;padding:3px;display:block}h1{font:400 24px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0}header small{color:#cae8ff}
+.testbar{background:#a85500;color:#fff;text-align:center;font-weight:700;font-size:14px;padding:5px 10px}
+main{max-width:540px;margin:auto;padding:14px 14px 50px}.card{background:#fff;border:1px solid #d8e4ed;border-radius:12px;padding:14px;margin:0 0 12px}
+h2{font:400 21px/1.15 Anton,Impact,sans-serif;text-transform:uppercase;color:#15244a;margin:0 0 8px}h3{font-size:17px;margin:0 0 4px}p{margin:6px 0}small,.muted{color:#557184}a{color:#114b83}
+.team{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700}.team img{height:46px;width:67px;object-fit:contain}
+label{display:block;font-weight:600;font-size:15px;margin:10px 0 0}input{font:inherit;font-size:18px;width:100%;min-height:48px;border:1px solid #9fb4c5;border-radius:9px;padding:8px 12px;margin-top:3px;background:#fff;color:inherit}
+input[aria-invalid=true]{border:2px solid #b3261e}.err{color:#a3261b;font-weight:600;font-size:14px;display:block;min-height:0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.g3 b{display:block;font-size:22px}
+button{font:inherit;font-weight:700;width:100%;min-height:50px;border:1px solid #114b83;border-radius:10px;background:#114b83;color:#fff;cursor:pointer;margin-top:12px;padding:8px 14px}button.sec{background:#fff;color:#114b83}button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:3px solid #52afe3;outline-offset:1px}
+.ok{background:#e2f5ea;color:#0b5b3f;border-radius:10px;padding:12px;font-weight:600}.warn{background:#fff1e0;color:#7a3400;border-radius:10px;padding:12px;font-weight:600}.bad{background:#fdeae7;color:#93231a;border-radius:10px;padding:12px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:7px 4px;border-bottom:1px solid #dfe8ef;text-align:left}td.n,th.n{text-align:right}th{font-size:13px;color:#557184}
+.sum{display:flex;justify-content:space-between;font-size:19px;font-weight:800;border-top:2px solid #15244a;margin-top:12px;padding-top:10px}
+</style>
+</head>
+<body>
+<header><a href="./" aria-label="Na web turnaje"><img src="loga/turnaj/turnaj.svg" alt=""></a><div><h1>Objednávka obědů</h1><small>Turnaj 4. tříd · Vlašim 27.–28. 3. 2027</small></div></header>
+<div class="testbar" id="testbar" hidden>TEST – zkušební data</div>
+<main id="app"><p>Načítání…</p></main>
+<script type="module">
+import { FIELDS, portions, dayPortions, totalPrice, czk, dateText, deadlineText, validateOrder } from './shared/orders.js';
+import { dayText, toHHMM } from './shared/schedule.js';
+import { connect, esc } from './shared/client.js';
+const app = document.getElementById('app'), token = location.hash.slice(1);
+let D = null, call = null, vals = {}, errors = {}, step = 'form', busy = false, note = '';
+// Stejné číslo požadavku po výpadku sítě: objednávka se nikdy nezaloží dvakrát.
+const requestId = crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+const C = () => { const c = D.lunch.contact; return `<b>${esc(c.name)}</b>, <a href="tel:+420${c.phone.replace(/\s/g, '')}">${esc(c.phone)}</a>, <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`; };
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const top = () => `<div class="card"><div class="team"><img src="${esc(D.team.logoUpload ? D.api + D.team.logoUpload : D.team.logo)}" alt="">${esc(D.team.name)}</div></div>`;
+const info = (d) => { const l = D.lunches.find((x) => x.day === d); return `<p class="muted">${l ? `Oběd <b>${toHHMM(l.from)}–${toHHMM(l.to)}</b> (předběžně)<br>` : ''}Menu: ${esc(D.lunch.menu[d] || 'doplníme')}</p>`; };
+const recap = (o) => `<table><tr><th>Den</th><th class="n">Hráči</th><th class="n">Realizační tým</th><th class="n">Porcí</th></tr>${D.days.map((d, i) => `<tr><td>${cap(dayText(d))}</td>${FIELDS.filter((f) => f[1] === i).map(([k]) => `<td class="n">${o[k]}</td>`).join('')}<td class="n"><b>${dayPortions(o, i)}</b></td></tr>`).join('')}</table><div class="sum"><span>${portions(o)} × ${czk(D.lunch.price)}</span><span>${czk(totalPrice(o, D.lunch.price))}</span></div>`;
+function render() {
+  const L = D.lunch;
+  if (D.order) { app.innerHTML = `${top()}<div class="card">${step === 'sent' ? '<div class="ok" role="status">Objednávka je odeslaná. Potvrzení přijde e-mailem.</div>' : '<h2>Vaše objednávka</h2>'}${recap(D.order)}<p>Potvrzení: ${esc(D.order.email || 'bez e-mailu')}</p></div>${D.days.map((d) => `<div class="card"><h3>${cap(dayText(d))}</h3>${info(d)}</div>`).join('')}<div class="card"><p>Změnu už dělá jen pořadatel: ${C()}</p></div>`; return; }
+  if (D.state !== 'open') { app.innerHTML = `${top()}<div class="card"><div class="warn">${D.state === 'before' ? `Objednávky spustíme ${dateText(L.opensAt.slice(0, 10))}. Odkaz si uložte, bude platit.` : `Objednávky jsou uzavřené (uzávěrka ${deadlineText(L.closesAt)}).`}</div><p>Cena: ${czk(L.price)} za oběd. Uzávěrka: ${deadlineText(L.closesAt)}.</p><p>Kontakt: ${C()}</p></div>`; return; }
+  if (step === 'check') { app.innerHTML = `${top()}<div class="card"><h2>Zkontrolujte objednávku</h2>${recap(vals)}<p>Potvrzení přijde na <b>${esc(vals.email)}</b></p>${note ? `<div class="bad" role="alert">${esc(note)}</div>` : ''}<p class="muted">Po odeslání už objednávku změní jen pořadatel.</p><button id="send" ${busy ? 'disabled' : ''}>Závazně objednat</button><button class="sec" id="back" ${busy ? 'disabled' : ''}>Zpět k úpravám</button></div>`;
+    document.getElementById('back').onclick = () => { step = 'form'; note = ''; render(); }; document.getElementById('send').onclick = send; return; }
+  const f = ([k, , l]) => `<label>${cap(l)}<input name="${k}" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="${esc(vals[k] ?? '')}" ${errors[k] ? `aria-invalid="true" aria-describedby="e_${k}"` : ''}><span class="err" id="e_${k}">${errors[k] || ''}</span></label>`;
+  app.innerHTML = `${top()}<form id="f" novalidate>${D.days.map((d, i) => `<div class="card"><h2>${cap(dayText(d))}</h2>${info(d)}<div class="g">${FIELDS.filter((x) => x[1] === i).map(f).join('')}</div></div>`).join('')}
+    <div class="card"><p class="muted" style="margin-top:0">Kdo ten den neobědvá, zadá 0.</p><label>E-mail pro potvrzení<input name="email" type="email" autocomplete="email" value="${esc(vals.email ?? '')}" ${errors.email ? 'aria-invalid="true" aria-describedby="e_email"' : ''}><span class="err" id="e_email">${errors.email || ''}</span></label>
+    <div class="sum"><span id="cnt"></span><span id="prc"></span></div><button>Pokračovat</button><p class="muted">${czk(L.price)} za oběd. Uzávěrka ${deadlineText(L.closesAt)}.</p></div></form><div class="card"><p>Kontakt: ${C()}</p></div>`;
+  const form = document.getElementById('f'), upd = () => { const o = Object.fromEntries(FIELDS.map(([k]) => [k, /^\d{1,2}$/.test(form.elements[k].value.trim()) ? +form.elements[k].value : 0])); document.getElementById('cnt').textContent = `Celkem porcí: ${portions(o)}`; document.getElementById('prc').textContent = czk(totalPrice(o, L.price)); };
+  form.oninput = (e) => { const i = e.target; if (i.getAttribute('aria-invalid')) { i.removeAttribute('aria-invalid'); document.getElementById(`e_${i.name}`).textContent = ''; } upd(); }; upd();
+  form.onsubmit = (e) => { e.preventDefault(); const raw = Object.fromEntries(new FormData(form)), v = validateOrder(raw); errors = v.errors; if (Object.keys(errors).length) { vals = raw; render(); app.querySelector('[aria-invalid]').focus(); } else { vals = v.value; step = 'check'; render(); scrollTo(0, 0); } };
+}
+async function send() {
+  if (busy) return; busy = true; note = ''; render();
+  try { D.order = (await call('POST', '/api/order', { ...vals, requestId })).order; step = 'sent'; } catch (e) { note = e.message; if (e.data?.fields) { errors = e.data.fields; step = 'form'; } if (e.status === 409) { try { D = { ...await call('GET', '/api/order'), api: D.api }; } catch { /* zůstane hláška */ } } }
+  busy = false; render(); scrollTo(0, 0);
+}
+try { const c = await connect(token); call = c.call; if (!token) throw new Error('V adrese chybí kód týmu. Otevřete celý odkaz, který jste dostali.'); D = { ...await call('GET', '/api/order'), api: c.api }; render(); }
+catch (e) { app.innerHTML = `<div class="card"><div class="bad" role="alert">${esc(e.message)}</div><p>Kontakt: Marek Fikejs, <a href="tel:+420605088308">605 088 308</a></p><button onclick="location.reload()">Zkusit znovu</button></div>`; }
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>

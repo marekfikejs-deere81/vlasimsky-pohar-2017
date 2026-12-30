@@ -21,7 +21,7 @@ writeFileSync(`${out}/.nojekyll`, '');
 const modules = readdirSync(`${out}/shared`).filter((f) => f.endsWith('.js')).map((f) => `${out}/shared/${f}`);
 const h = createHash('sha256'); for (const f of modules) h.update(readFileSync(f));
 const v = h.digest('hex').slice(0, 10);
-for (const f of [...modules, `${out}/index.html`, `${out}/admin.html`]) writeFileSync(f, readFileSync(f, 'utf8').replace(/(from '\.\/(?:shared\/)?[\w-]+\.js)'/g, `$1?v=${v}'`));
+for (const f of [...modules, `${out}/index.html`, `${out}/admin.html`, `${out}/obedy.html`, `${out}/potvrzeni.html`]) writeFileSync(f, readFileSync(f, 'utf8').replace(/(from '\.\/(?:shared\/)?[\w-]+\.js)'/g, `$1?v=${v}'`));
 if (/from '[^'?]+\.js'/.test(readFileSync(`${out}/index.html`, 'utf8'))) throw new Error('V index.html zůstal modul bez otisku.');
 // Stejně tak mapa klubů v iframe: nová verze = nová adresa, telefon pak nedrží starou mapu.
 const mapV = createHash('sha256').update(readFileSync(`${out}/hokej-mapa/index.html`)).digest('hex').slice(0, 10);
@@ -32,5 +32,5 @@ if (web.customDomain) writeFileSync(`${out}/CNAME`, `${web.customDomain}\n`);
 // 404 se zobrazí na libovolné adrese, odkaz domů proto musí být úplný.
 writeFileSync(`${out}/404.html`, readFileSync(`${out}/404.html`, 'utf8').replaceAll('{{PUBLIC_URL}}', publicUrl));
 
-for (const f of ['index.html', '404.html', 'admin.html', 'soukromi.html', 'hokej-mapa/index.html', 'data/public.json']) if (!existsSync(`${out}/${f}`)) throw new Error(`Chybí ${f} v buildu`);
+for (const f of ['index.html', '404.html', 'admin.html', 'obedy.html', 'potvrzeni.html', 'soukromi.html', 'hokej-mapa/index.html', 'data/public.json']) if (!existsSync(`${out}/${f}`)) throw new Error(`Chybí ${f} v buildu`);
 console.log(`Build hotov → ${out}/ (${publicUrl}, commit ${commit.slice(0, 7)})`);

@@ -8,17 +8,27 @@ import { loadRaw, modelFromDb } from '../../shared/db-model.js';
 import { pragueParts, toMinutes } from '../../shared/schedule.js';
 import { ApiError } from './errors.js';
 import * as A from './actions.js';
+import * as L from './lunch.js';
+import * as P from './people.js';
+import { processOutbox, mailStatus, retryMail } from './mail.js';
+import { startOAuth, finishOAuth, gmailSend } from './gmail.js';
+import { lunchPdf } from './pdf.js';
+import { stamp, dateText } from '../../shared/orders.js';
+import fontRegular from '../fonts/DejaVuSans.ttf';
+import fontBold from '../fonts/DejaVuSans-Bold.ttf';
 import { requireAdmin, login, logout, requestPasswordReset, resetPassword, signUpOwner } from './auth.js';
 
 const PUBLIC_URL = new URL(web.customDomain ? `https://${web.customDomain}/` : web.publicUrl);
 const ORIGINS = new Set([PUBLIC_URL.origin, new URL(web.publicUrl).origin]);
+const statics = { tournament, streams, teamFiles, url: PUBLIC_URL.href };
+const page = (env, file, hash = '') => { const u = new URL(file, PUBLIC_URL); if (env.ENVIRONMENT === 'test') u.searchParams.set('api', 'test'); return u.href + (hash && `#${hash}`); };
 const SECURITY = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Strict-Transport-Security': 'max-age=31536000' };
 
 function cors(request, env) {
   const o = request.headers.get('Origin');
   if (!o || !(ORIGINS.has(o) || (env.ENVIRONMENT === 'test' && /^http:\/\/localhost:\d+$/.test(o)))) return { Vary: 'Origin' };
   return {
-    'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match, X-Test-Time',
+    'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match, X-Test-Time, X-Order-Token',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Expose-Headers': 'ETag', 'Access-Control-Max-Age': '86400', Vary: 'Origin',
   };
 }
@@ -48,16 +58,46 @@ let cache = null;
 async function publicData(env, fresh) {
   const ttl = tournament.days.includes(pragueParts(new Date()).day) ? 2000 : 20000, at = Date.now();
   if (!fresh && cache && at - cache.at < ttl) return cache;
-  const text = JSON.stringify(modelFromDb(await loadRaw(reader(env)), { tournament, streams, teamFiles }));
+  const text = JSON.stringify(modelFromDb(await loadRaw(reader(env)), statics));
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   const next = { at, text, etag: `"${[...new Uint8Array(d)].slice(0, 10).map((x) => x.toString(16).padStart(2, '0')).join('')}"` };
   if (!cache || cache.at <= at) cache = next;
   return next;
 }
 
+const summaryPdf = async (q, now) => lunchPdf(await L.summaryData(q, statics), { regular: fontRegular, bold: fontBold }, `${dateText(now.day)} ${stamp(now).slice(11).replace(/^0/, '')}`);
+/** Souhrny, na které přišel čas, a odeslání fronty. Běží po každém zápisu a každou hodinu z cronu. */
+async function runMail(env, ctx) {
+  try {
+    await withClient(env, ctx, async (q) => {
+      const n = pragueParts(new Date()), now = { day: n.day, minute: Math.floor(n.minute) };
+      await L.queueDueSummary(q, now, statics);
+      if (!env.GOOGLE_CLIENT_ID || !env.TOKEN_ENCRYPTION_KEY || !(await q('SELECT 1 FROM oauth_account')).length) return;
+      await processOutbox(q, env, (m) => gmailSend(env, q, m), async () => [{ filename: 'souhrn-obedu.pdf', mime: 'application/pdf', data: await summaryPdf(q, now) }]);
+    });
+  } catch (e) { console.error(JSON.stringify({ msg: 'pošta', error: String(e?.message || e) })); }
+}
+/** Hádání týmových kódů: 20 špatných z jedné adresy za 10 minut a dost. Ukládá se jen otisk adresy, na den. */
+async function guarded(request, env, ctx, fn) {
+  const ip = (await L.sha256(`ip:${request.headers.get('CF-Connecting-IP') || '-'}`)).slice(0, 32), q = reader(env);
+  if ((await q(`SELECT count(*)::int AS n FROM link_fail WHERE ip_hash = $1 AND at > now() - interval '10 minutes'`, [ip]))[0].n >= 20) throw new ApiError(429, 'Příliš mnoho neplatných pokusů. Zkus to za 10 minut.');
+  try { return await fn(); } catch (e) { if (e instanceof ApiError && e.status === 404) ctx.waitUntil(q('INSERT INTO link_fail (ip_hash) VALUES ($1)', [ip]).catch(() => {})); throw e; }
+}
+
 const ADMIN = [
-  ['GET', /^\/state$/, async ({ q, now }) => ({ stays: await A.adminStays(q), undo: await A.undoInfo(q, now) })],
+  ['GET', /^\/state$/, async ({ q, now }) => ({ stays: await A.adminStays(q), undo: await A.undoInfo(q, now), requests: await P.adminRequests(q), lunch: await L.adminOrders(q) })],
   ['GET', /^\/audit$/, async ({ q }) => ({ rows: await A.auditLog(q) })],
+  ['GET', /^\/mail$/, ({ q, env }) => mailStatus(q, env)],
+  ['POST', /^\/mail\/test$/, async ({ q, who }) => { await L.enqueue(q, 'test', `test:${Date.now()}`, who, null, { subject: 'Zkušební e-mail – Turnaj 4. tříd', body: 'Odesílání pošty z webu turnaje funguje.' }); return { ok: true }; }],
+  ['POST', /^\/mail\/(\d+)\/retry$/, ({ q, m }) => retryMail(q, +m[1])],
+  ['POST', /^\/gmail\/start$/, ({ q, env, request }) => startOAuth(env, q, request.url)],
+  ['PUT', /^\/orders\/(\d+)$/, ({ q, m, b, who }) => L.adminSaveOrder(q, +m[1], b, who, statics)],
+  ['DELETE', /^\/orders\/(\d+)$/, ({ q, m, who }) => L.deleteOrder(q, +m[1], who)],
+  ['PUT', /^\/lunch-settings$/, ({ q, b, who }) => L.lunchSettings(q, b, who)],
+  ['PUT', /^\/lunch-windows\/(\d+)$/, ({ q, m, b, who }) => L.lunchWindow(q, +m[1], b, who, statics)],
+  ['POST', /^\/links$/, ({ q, b, who }) => L.makeLinks(q, b, who)],
+  ['POST', /^\/summary$/, ({ q, who }) => L.queueSummaryNow(q, statics, who)],
+  ['POST', /^\/requests\/(\d+)$/, ({ q, m, b, who }) => P.decide(q, +m[1], b, who, statics)],
   ['PUT', /^\/matches\/(\d+)\/periods\/([12])$/, ({ q, m, b, who }) => A.savePeriod(q, +m[1], +m[2], b, who)],
   ['DELETE', /^\/matches\/(\d+)\/periods\/([12])$/, ({ q, m, who }) => A.deletePeriod(q, +m[1], +m[2], who)],
   ['PUT', /^\/order$/, ({ q, b, who }) => A.setManualOrder(q, b, who)],
@@ -106,6 +146,34 @@ async function handle(request, env, ctx) {
     if (what === 'password-reset/request') return json(request, env, await requestPasswordReset(e, b));
     if (what === 'password-reset') return json(request, env, await resetPassword(e, b));
   }
+  if (p === '/api/order') {
+    const token = request.headers.get('X-Order-Token'), now = nowOf(request, env);
+    if (method === 'GET') return json(request, env, await guarded(request, env, ctx, () => withClient(env, ctx, (q) => L.orderView(q, token, now, statics))));
+    if (method === 'POST') {
+      const b = await body(request), r = await guarded(request, env, ctx, () => withClient(env, ctx, (q) => L.submitOrder(q, token, b, now, statics)));
+      cache = null; ctx.waitUntil(runMail(env, ctx)); return json(request, env, r);
+    }
+  }
+  const pr = method === 'POST' && p.match(/^\/api\/people\/(\d+)$/);
+  if (pr) {
+    if (env.LOGIN_LIMIT && !(await env.LOGIN_LIMIT.limit({ key: `p:${request.headers.get('CF-Connecting-IP') || '-'}` })).success) throw new ApiError(429, 'Příliš mnoho pokusů. Zkuste to za minutu.');
+    const b = await body(request), r = await withClient(env, ctx, (q) => P.requestChange(q, +pr[1], b, nowOf(request, env), { tournament, link: (t) => page(env, 'potvrzeni.html', t) }));
+    ctx.waitUntil(runMail(env, ctx)); return json(request, env, r);
+  }
+  if (p === '/api/people/confirm') {
+    const token = request.headers.get('X-Order-Token');
+    if (method === 'GET') return json(request, env, await guarded(request, env, ctx, () => withClient(env, ctx, (q) => P.requestView(q, token))));
+    if (method === 'POST') { const r = await guarded(request, env, ctx, () => withClient(env, ctx, (q) => P.confirmRequest(q, token, { tournament, adminUrl: page(env, 'admin.html'), notify: env.OWNER_EMAIL }))); ctx.waitUntil(runMail(env, ctx)); return json(request, env, r); }
+  }
+  if (method === 'GET' && p === '/api/admin/gmail/callback') { // návrat z Google, chrání ho jednorázový state
+    const u = new URL(page(env, 'admin.html'));
+    try { await withClient(env, ctx, (q) => finishOAuth(env, q, request.url)); u.searchParams.set('gmail', 'ok'); ctx.waitUntil(runMail(env, ctx)); } catch (e) { u.searchParams.set('gmail', e instanceof ApiError ? e.message : 'Párování se nepovedlo.'); }
+    return Response.redirect(u.href, 302);
+  }
+  if (method === 'GET' && p === '/api/admin/souhrn.pdf') {
+    await requireAdmin(request, { ...env, PUBLIC_URL }, reader(env));
+    return new Response(await withClient(env, ctx, (q) => summaryPdf(q, nowOf(request, env))), { headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store', ...SECURITY, ...cors(request, env) } });
+  }
   if (p.startsWith('/api/admin/')) for (const [mt, re, fn, binary] of ADMIN) {
     const m = mt === method && p.slice(10).match(re);
     if (!m) continue;
@@ -113,15 +181,21 @@ async function handle(request, env, ctx) {
     let b = null, bytes = null;
     if (binary) { if (Number(request.headers.get('Content-Length') || 0) > 1048576) throw new ApiError(413, 'Logo může mít nejvýš 1 MB.'); bytes = new Uint8Array(await request.arrayBuffer()); }
     else if (method === 'PUT' || method === 'POST') b = await body(request);
-    return json(request, env, await withClient(env, ctx, (q) => fn({ q, m, b, bytes, who, now: nowOf(request, env) })));
+    const r = await withClient(env, ctx, (q) => fn({ q, m, b, bytes, who, env, request, now: nowOf(request, env) }));
+    if (method !== 'GET') { cache = null; if (/orders|summary|requests|mail/.test(p)) ctx.waitUntil(runMail(env, ctx)); }
+    return json(request, env, r);
   }
   throw new ApiError(404, 'Neznámá adresa.');
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runMail(env, ctx));
+    ctx.waitUntil(withClient(env, ctx, async (q) => { await q(`DELETE FROM link_fail WHERE at < now() - interval '1 day'`); await q('SELECT smazat_emaily()'); }).catch((e) => console.error(JSON.stringify({ msg: 'úklid', error: String(e?.message || e) }))));
+  },
   async fetch(request, env, ctx) {
     try { return await handle(request, env, ctx); } catch (e) {
-      if (e instanceof ApiError) return json(request, env, { error: e.message }, e.status);
+      if (e instanceof ApiError) return json(request, env, { error: e.message, ...(e.data || {}) }, e.status);
       console.error(JSON.stringify({ msg: 'chyba', path: new URL(request.url).pathname, error: String(e?.message || e) }));
       return json(request, env, { error: 'Na serveru nastala chyba. Zkus to znovu.' }, 500);
     }

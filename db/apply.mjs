@@ -28,6 +28,8 @@ export async function seed(exec, log = console.log) {
   const id = Object.fromEntries(teams.map((t) => [t.code, t.id]));
   await tx(exec, async () => {
     await exec('INSERT INTO tournament (id, stays_sample) VALUES (1, $1) ON CONFLICT DO NOTHING', [Boolean(stays._ukazka)]);
+    const T = json('turnaj'), L = T.lunch;
+    await exec('INSERT INTO lunch_setting (id, price, menu_sat, menu_sun, opens_at, closes_at, summary_to) VALUES (1,$1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [L.price, L.menu[T.days[0]], L.menu[T.days[1]], L.opensAt, L.closesAt, L.contact.email]);
     for (const t of teams) await exec('INSERT INTO team (id, code, short, name, line1, line2) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [t.id, t.code, t.short, t.name, t.lines[0], t.lines[1] || '']);
     for (const b of blocks) await exec('INSERT INTO block (id, day, start_min, end_min, kind, title, match_id, home_team, away_team) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING',
       [b.id, b.day, toMinutes(b.start), toMinutes(b.end), b.kind, b.title, b.match ?? null, id[b.home] ?? null, id[b.away] ?? null]);

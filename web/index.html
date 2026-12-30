@@ -195,6 +195,7 @@ h4.slotTime{font-family:inherit}
 .dlegend span.k{border-radius:7px;padding:3px 8px}
 .fixture{cursor:pointer}.fixture .pol b{font-size:15px}
 dd{overflow-wrap:anywhere}
+.ppl3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ppl3 label{font-weight:600;font-size:14px}.ppl3 input{font:inherit;font-size:18px;width:100%;min-height:46px;border:1px solid #9fb4c5;border-radius:9px;padding:6px 10px;text-align:center}#pm{color:#a3261b;font-weight:600}
 .ppl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px;text-align:center}.ppl div{background:#e4eef8;border-radius:8px;padding:6px 4px}.ppl b{display:block;font-size:20px;line-height:1.15;color:#15244a;font-variant-numeric:tabular-nums}.ppl span{font-size:13px;color:#4d667b}.ppl .sum{background:#15244a}.ppl .sum b,.ppl .sum span{color:#fff}
 .views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
 .views button{padding:6px 4px;font-size:clamp(13px,3.6vw,15px);font-weight:650;line-height:1.2;text-wrap:balance}
@@ -234,6 +235,7 @@ footer a{display:inline-block;background:rgba(255,255,255,.92);border-radius:8px
   <footer><img class="sticks" src="grafika/hokejky.svg" alt="" width="34" height="34"><a href="soukromi.html">Ochrana údajů</a></footer>
   <nav id="nav"><button class="navarr l" type="button" aria-label="Posunout záložky doleva" hidden></button><div id="navs"></div><button class="navarr r" type="button" aria-label="Posunout záložky doprava" hidden></button></nav>
 </main>
+<dialog id="pdlg"></dialog>
 <dialog id="dlg"><article></article><form method="dialog"><button>Zavřít</button></form></dialog>
 
 <script type="module">
@@ -241,6 +243,7 @@ import { PROPOZICE } from './shared/propozice.js';
 import { lunchGaps } from './shared/lunch-gaps.js';
 import { periodPoints, flipPeriod, awaitsShootout, matchFinished } from './shared/ranking.js';
 import { toHHMM, durationText, toMinutes, dayText, pragueParts, compareTime, blockAt, nextMatchBlock, showDstNotice, DST_NOTICE } from './shared/schedule.js';
+import { orderState, stamp, dateText, deadlineText, czk } from './shared/orders.js';
 
 const TABS = [['prehled', 'Přehled'], ['program', 'Program'], ['ubytovani', 'Ubytování'], ['rodice', 'Pro rodiče'], ['obedy', 'Obědy'], ['propozice', 'Propozice'], ['mapa', 'Mapa klubů']];
 const $ = (id) => document.getElementById(id);
@@ -401,7 +404,23 @@ function stayCard(s) {
     <dl><dt>Ubytování</dt><dd>${s.name ? `<b>${esc(s.name)}</b>` : later}</dd>
     <dt>Adresa</dt><dd>${s.address ? `<a href="${esc(map)}" target="_blank" rel="noopener">${esc(s.address)}</a>` : later}</dd>
     <dt>Web</dt><dd>${https(s.web) ? `<a href="${esc(s.web)}" target="_blank" rel="noopener">Webové stránky</a>` : later}</dd>
-    <dt>Supervizor týmu</dt><dd>${S?.name ? `<b>${esc(S.name)}</b>${S.phone ? `<br><a href="tel:${esc(S.phone.replace(/\s/g, ''))}">${esc(S.phone)}</a>` : ''}${S.email ? `<br><a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}` : later}</dd></dl></article>`;
+    <dt>Supervizor týmu</dt><dd>${S?.name ? `<b>${esc(S.name)}</b>${S.phone ? `<br><a href="tel:${esc(S.phone.replace(/\s/g, ''))}">${esc(S.phone)}</a>` : ''}${S.email ? `<br><a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}` : later}</dd></dl>${s.canRequest && stamp(now()) < M.tournament.peopleChangesUntil ? `<p style="margin:10px 0 0"><button type="button" data-people="${s.team}">Požádat o změnu počtu osob</button></p>` : ''}</article>`;
+}
+function openPeople(id) {
+  const s = M.stays.find((x) => x.team === id), P = s.people || {};
+  $('pdlg').innerHTML = `<form id="pf" novalidate><h3>${esc(team(id).name)}: změna počtu osob</h3><div class="ppl3">${[['players', 'Hráči'], ['coaches', 'Trenéři'], ['parents', 'Rodiče']].map(([k, l]) => `<label>${l}<input name="${k}" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${P[k] ?? ''}"></label>`).join('')}</div>
+    <p><small>Kontaktní osobě týmu pošleme e-mail s odkazem. Po potvrzení ověříme kapacitu ubytování a dáme vědět. Do té doby platí původní počet.</small></p><p id="pm" role="alert"></p><p><button class="on">Odeslat žádost</button> <button type="button" data-close>Zavřít</button></p></form>`;
+  $('pdlg').querySelector('[data-close]').onclick = () => $('pdlg').close();
+  $('pdlg').querySelector('form').onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target, b = f.querySelector('.on'), v = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, /^\d{1,3}$/.test(x.trim()) ? Number(x) : null]));
+    b.disabled = true; $('pm').textContent = '';
+    try {
+      const cas = new URLSearchParams(location.search).get('cas'), r = await fetch(`${api}/api/people/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(TEST && cas ? { 'X-Test-Time': cas } : {}) }, body: JSON.stringify(v) }), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Žádost se nepodařilo odeslat.');
+      f.innerHTML = '<h3>Žádost je přijatá</h3><p>Kontaktní osoba týmu teď dostane e-mail a musí změnu potvrdit. Odkaz platí 3 dny.</p><p><button type="button">Zavřít</button></p>'; f.querySelector('button').onclick = () => $('pdlg').close();
+    } catch (x) { $('pm').textContent = x instanceof TypeError ? 'Server neodpovídá. Zkuste to znovu.' : x.message; b.disabled = false; }
+  };
+  $('pdlg').showModal();
 }
 const pageUbytovani = () => `<h2>Ubytování</h2>${M.staysSample ? '<p class="closed">Ukázkové údaje. Skutečné ubytování a kontakty doplníme.</p>' : ''}<p class="note"><b>Supervizor týmu:</b> hlavní kontakt týmu v organizačních věcech po celou dobu turnaje, člověk blízký klubu HC Rytíři Vlašim.</p>${M.stays.map(stayCard).join('')}`;
 
@@ -412,10 +431,13 @@ function mealGaps(t, l) {
   if (g.collision) return '<small class="gap bad">V tu dobu hraje zápas, čas oběda upravíme.</small>';
   return `<small class="gap">${g.before === null ? 'Před obědem nehraje' : `Od konce zápasu: <b>${durationText(g.before)}</b>`}</small><small class="gap">${g.after === null ? 'Ten den už nehraje' : `Do dalšího zápasu: <b>${durationText(g.after)}</b>`}</small>`;
 }
-const pageObedy = () => `<h2>Obědy</h2><p class="closed">Objednávky spustíme 1.&nbsp;3.&nbsp;2027</p>
-  <p class="note"><b>Cena:</b> ${M.tournament.lunch.price} Kč za oběd<br><b>Menu:</b> doplníme<br><b>Uzávěrka:</b> 17.&nbsp;3.&nbsp;2027 včetně<br>Každý tým dostane vlastní odkaz k objednání. Obědy se vydávají v restauraci na zimním stadionu.</p>
-  <h3>Časy obědů</h3>${M.tournament.days.map((d) => `<h4 class="slotTime">${dayText(d)}</h4>${M.lunches.filter((l) => l.day === d).map((l) => `<div class="card"><b>${toHHMM(l.from)}–${toHHMM(l.to)}</b>${l.teams.map((t) => `<div class="meal">${logo(team(t))}<span>${esc(team(t).name)}${mealGaps(t, l)}</span></div>`).join('')}</div>`).join('')}`).join('')}
+function pageObedy() {
+  const L = M.tournament.lunch, st = orderState(L, stamp(now())), O = M.orders || {}, head = { before: `Objednávky spustíme ${dateText(L.opensAt.slice(0, 10))}`, open: `Objednávky jsou otevřené do ${deadlineText(L.closesAt)}`, closed: 'Objednávky jsou uzavřené' }[st];
+  return `<h2>Obědy</h2><p class="closed">${head}</p>
+  <p class="note"><b>Cena:</b> ${czk(L.price)} za oběd<br>${M.tournament.days.map((d) => `<b>Menu ${dayText(d).split(' ')[0]}:</b> ${esc(L.menu[d]) || 'doplníme'}<br>`).join('')}<b>Uzávěrka:</b> ${deadlineText(L.closesAt)}<br>Každý tým dostane vlastní odkaz k objednání. Obědy se vydávají v restauraci na zimním stadionu.</p>
+  <h3>Časy obědů</h3>${M.tournament.days.map((d) => `<h4 class="slotTime">${dayText(d)}</h4>${M.lunches.filter((l) => l.day === d).map((l) => `<div class="card"><b>${toHHMM(l.from)}–${toHHMM(l.to)}</b>${l.teams.map((t) => `<div class="meal">${logo(team(t))}<span>${esc(team(t).name)}${O[t] ? `<small> · objednáno ${O[t][d]} porcí</small>` : ''}${mealGaps(t, l)}</span></div>`).join('')}</div>`).join('')}`).join('')}
   <h3>Kontakt</h3><p>Marek Fikejs, <a href="tel:+420605088308">605 088 308</a><br><a href="mailto:marek.fikejs@gmail.com">marek.fikejs@gmail.com</a></p>`;
+}
 const pagePropozice = () => `<h2>Propozice</h2><a class="pdf" href="ke-stazeni/Turnaj2017_propozice.pdf" target="_blank" rel="noopener">Stáhnout propozice (PDF)</a>${PROPOZICE.map((s) => `<details><summary>${esc(s.title)}</summary>
   ${s.items ? `<dl>${s.items.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${(s.text || []).map((p) => `<p>${esc(p)}</p>`).join('')}
   ${s.list ? `<ul>${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${s.ordered ? `<ol>${s.ordered.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${(s.after || []).map((p) => `<p>${esc(p)}</p>`).join('')}</details>`).join('')}
@@ -472,6 +494,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('a[href]')) return;
   const s = e.target.closest('[data-view]'); if (s) { view = s.dataset.view; render(); return; }
   const f = e.target.closest('[data-fav]'); if (f) { setFav(f.dataset.fav); return; }
+  const pp = e.target.closest('[data-people]'); if (pp) { openPeople(Number(pp.dataset.people)); return; }
   const p = e.target.closest('[data-page]:not(#navs)'), m = e.target.closest('[data-match]');
   if (p) go(p.dataset.page); else if (m) openMatch(Number(m.dataset.match), Boolean(m.dataset.rev));
 });
@@ -491,7 +514,7 @@ async function live() {
     M = n; return true;
   } catch { offline = true; return false; }
 }
-async function refresh() { if (!api || document.hidden) return; const was = offline; if ((await live() || was !== offline) && !$('dlg').open) render(); }
+async function refresh() { if (!api || document.hidden) return; const was = offline; if ((await live() || was !== offline) && !document.querySelector('dialog[open]')) render(); }
 document.addEventListener('visibilitychange', refresh);
 setInterval(() => { if (M?.tournament.days.includes(now().day)) refresh(); }, 5000);
 
@@ -504,7 +527,7 @@ async function start() {
     if (api) await live(); // když server neodpoví, ukáže se aspoň rozpis ze souboru
   } catch { $('panel').innerHTML = '<p class="note warn">Data turnaje se nepodařilo načíst. Zkusíme to znovu za pár sekund.</p>'; setTimeout(start, 5000); return; }
   render(); scrollToNow();
-  setInterval(() => { if (!document.hidden && !$('dlg').open) render(); }, 20000); // posun „právě teď“
+  setInterval(() => { if (!document.hidden && !document.querySelector('dialog[open]')) render(); }, 20000); // posun „právě teď“
 }
 start();
 </script>
