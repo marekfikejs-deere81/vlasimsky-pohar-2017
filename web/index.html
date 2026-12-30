@@ -459,7 +459,7 @@ function render() {
     const b = navs.querySelector('.on'); navs.scrollTo({ left: b.offsetLeft - (navs.clientWidth - b.offsetWidth) / 2, behavior: 'instant' });
   }
   const st = document.querySelectorAll('.status span');
-  if (TEST) st[0].textContent = 'TEST – zkušební data';
+  if (TEST) { st[0].textContent = 'TEST – zkušební data'; document.querySelector('header a[href^="admin.html"]').href = 'admin.html?api=test'; }
   st[1].textContent = offline ? 'Bez spojení, údaje nemusí být aktuální' : M.table.started ? 'Výsledky živě' : 'Výsledky se zobrazí v den turnaje';
   navArrows();
   const open = [...document.querySelectorAll('details[open] summary')].map((s) => s.textContent), y = window.scrollY;

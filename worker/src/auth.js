@@ -85,6 +85,7 @@ export async function login(env, q, body) {
     method: 'POST', headers: authHeaders(env), body: JSON.stringify({ email, password }),
   });
   if (res.status === 401 || res.status === 400) throw new ApiError(401, 'Nesprávný e-mail nebo heslo.');
+  if (res.status === 403) throw new ApiError(503, 'Přihlašování ještě nemá povolenou adresu webu (Neon → Auth → Domains).');
   if (res.status === 429) throw new ApiError(429, 'Příliš mnoho pokusů. Zkus to za několik minut.');
   if (!res.ok) throw new ApiError(502, 'Přihlašovací služba neodpovídá. Zkus to za chvíli.');
   const session = sessionFromSetCookie(res);
@@ -141,6 +142,7 @@ export async function signUpOwner(env, q, body) {
   const res = await fetch(`${authBase(env)}/sign-up/email`, {
     method: 'POST', headers: authHeaders(env), body: JSON.stringify({ email, password, name: 'Pořadatel' }),
   });
+  if (res.status === 403) throw new ApiError(503, 'Přihlašování ještě nemá povolenou adresu webu (Neon → Auth → Domains).');
   if (res.status === 422 || res.status === 400) {
     const d = await res.json().catch(() => ({}));
     if (/exist/i.test(d.code || d.message || '')) throw new ApiError(409, 'Účet už existuje. Přihlas se, nebo použij obnovu hesla.');

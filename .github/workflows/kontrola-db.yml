@@ -43,3 +43,10 @@ jobs:
             [ "$(cf accounts/$ACC/workers/scripts)" = true ] && echo "OK CLOUDFLARE_WORKERS: přístup k serverům na správném účtu" || { echo "CHYBA CLOUDFLARE_WORKERS: bez přístupu"; bad=1; }
           fi
           exit $bad
+      - uses: actions/checkout@v4
+      - name: Přihlašovací služba
+        run: |
+          O=$(jq -r .publicUrl config/web.json | cut -d/ -f1-3)
+          for U in $(grep -o 'https://ep-[^"]*' worker/wrangler.toml); do
+            echo "AUTH $(echo "$U" | cut -d/ -f3 | cut -d. -f1): $(curl -s --max-time 20 -w ' http %{http_code}' -X POST -H "Origin: $O" -H 'Content-Type: application/json' -d '{"email":"nikdo@example.com","password":"spatne-heslo-123"}' "$U/sign-in/email" | cut -c1-200)"
+          done
