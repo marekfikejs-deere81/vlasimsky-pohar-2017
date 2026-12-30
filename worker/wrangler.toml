@@ -1,0 +1,36 @@
+# API turnaje. Nasazuje GitHub Actions (server.yml). Tajemství patří do GitHub Secrets, nikdy sem.
+# Veřejná adresa se bere z config/web.json.
+name = "turnaj-2017-api-test"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+account_id = "56139aff8f3da503f6c2610b2d545ba7"
+workers_dev = true
+preview_urls = false
+
+[vars]
+ENVIRONMENT = "test"
+NEON_AUTH_URL = "https://ep-square-smoke-bhdthum1.neonauth.c-10.eu-central-1.aws.neon.tech/neondb/auth"
+OWNER_EMAIL = "marek.fikejs@gmail.com"
+
+[observability]
+enabled = true
+
+[[ratelimits]]
+name = "LOGIN_LIMIT"
+namespace_id = "2017001"
+simple = { limit = 10, period = 60 }
+
+[env.production]
+name = "turnaj-2017-api"
+workers_dev = true
+preview_urls = false
+
+[env.production.vars]
+ENVIRONMENT = "production"
+NEON_AUTH_URL = "https://ep-lucky-voice-bhxyh079.neonauth.c-10.eu-central-1.aws.neon.tech/neondb/auth"
+OWNER_EMAIL = "marek.fikejs@gmail.com"
+
+[[env.production.ratelimits]]
+name = "LOGIN_LIMIT"
+namespace_id = "2017002"
+simple = { limit = 10, period = 60 }

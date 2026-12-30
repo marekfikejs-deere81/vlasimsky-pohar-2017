@@ -245,7 +245,8 @@ import { toHHMM, durationText, toMinutes, dayText, pragueParts, compareTime, blo
 const TABS = [['prehled', 'Přehled'], ['program', 'Program'], ['ubytovani', 'Ubytování'], ['rodice', 'Pro rodiče'], ['obedy', 'Obědy'], ['propozice', 'Propozice'], ['mapa', 'Mapa klubů']];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let M = null;
+const TEST = new URLSearchParams(location.search).get('api') === 'test';
+let M = null, offline = false;
 let page = location.hash.slice(1) || 'prehled';
 
 // Čas v Praze; ?cas=2027-03-27T09:10 slouží jen k testování.
@@ -457,6 +458,9 @@ function render() {
     navs.dataset.page = page;
     const b = navs.querySelector('.on'); navs.scrollTo({ left: b.offsetLeft - (navs.clientWidth - b.offsetWidth) / 2, behavior: 'instant' });
   }
+  const st = document.querySelectorAll('.status span');
+  if (TEST) st[0].textContent = 'TEST – zkušební data';
+  st[1].textContent = offline ? 'Bez spojení, údaje nemusí být aktuální' : M.table.started ? 'Výsledky živě' : 'Výsledky se zobrazí v den turnaje';
   navArrows();
   const open = [...document.querySelectorAll('details[open] summary')].map((s) => s.textContent), y = window.scrollY;
   $('panel').innerHTML = PAGES[page]();
@@ -474,11 +478,30 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList?.contains('fixture')) e.target.click(); });
 window.addEventListener('hashchange', () => { page = location.hash.slice(1); render(); scrollToNow(); });
 
+// Živá data ze serveru. V den turnaje po 5 s, jinak jen při otevření a návratu na stránku (šetří databázi).
+let api = '', base = null, etag = '';
+async function live() {
+  try {
+    const r = await fetch(`${api}/api/public`, { headers: etag ? { 'If-None-Match': etag } : {}, cache: 'no-store', signal: AbortSignal.timeout(6000) });
+    offline = !(r.ok || r.status === 304);
+    if (!r.ok) return false;
+    etag = r.headers.get('ETag') || '';
+    const n = await r.json();
+    for (const t of n.teams) { const f = base.teams.find((x) => x.id === t.id); if (f) t.logo = f.logo; for (const [k, u] of Object.entries(t.logoUpload || {})) t.logo = { ...t.logo, [k]: api + u }; }
+    M = n; return true;
+  } catch { offline = true; return false; }
+}
+async function refresh() { if (!api || document.hidden) return; const was = offline; if ((await live() || was !== offline) && !$('dlg').open) render(); }
+document.addEventListener('visibilitychange', refresh);
+setInterval(() => { if (M?.tournament.days.includes(now().day)) refresh(); }, 5000);
+
 async function start() {
   try {
-    const r = await fetch('data/public.json', { cache: 'no-cache' });
-    if (!r.ok) throw new Error(String(r.status));
-    M = await r.json();
+    const [r, c] = await Promise.all([fetch('data/public.json', { cache: 'no-cache' }), fetch('config.json', { cache: 'no-cache' })]);
+    if (!r.ok || !c.ok) throw new Error(String(r.status));
+    M = base = await r.json();
+    const cfg = await c.json(); api = TEST ? cfg.apiTest : cfg.apiBase;
+    if (api) await live(); // když server neodpoví, ukáže se aspoň rozpis ze souboru
   } catch { $('panel').innerHTML = '<p class="note warn">Data turnaje se nepodařilo načíst. Zkusíme to znovu za pár sekund.</p>'; setTimeout(start, 5000); return; }
   render(); scrollToNow();
   setInterval(() => { if (!document.hidden && !$('dlg').open) render(); }, 20000); // posun „právě teď“

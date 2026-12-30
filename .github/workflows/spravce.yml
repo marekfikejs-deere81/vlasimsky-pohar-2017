@@ -1,0 +1,33 @@
+name: Správce – přidělit práva
+
+# Jen ručně. Účet už musí být založený v Adminu.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Databáze
+        type: choice
+        options: [test, production]
+        default: test
+      email:
+        description: E-mail správce
+        required: true
+        default: marek.fikejs@gmail.com
+
+permissions:
+  contents: read
+
+jobs:
+  spravce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/add-admin.mjs
+        env:
+          DATABASE_URL: ${{ inputs.target == 'production' && secrets.NEON_PROD_OWNER_URL || secrets.NEON_TEST_OWNER_URL }}
+          ADMIN_EMAIL: ${{ inputs.email }}

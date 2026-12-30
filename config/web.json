@@ -2,5 +2,7 @@
   "_poznamka": "Jediné místo s veřejnou adresou webu. Odvozují se z ní všechny odkazy a QR kódy. customDomain (např. www.priklad.cz) vyplnit až při domluveném přepnutí – build pak vytvoří soubor CNAME.",
   "publicUrl": "https://marekfikejs-deere81.github.io/vlasimsky-pohar-2017/",
   "customDomain": "",
-  "apiBase": ""
+  "_api": "apiBase = ostrý server (prázdné = web jede ze souborů v data/), apiTest = zkušební server pro ?api=test",
+  "apiBase": "",
+  "apiTest": "https://turnaj-2017-api-test.marek-fikejs.workers.dev"
 }

@@ -15,13 +15,13 @@ const commit = process.env.GITHUB_SHA || 'local';
 const model = loadModel();
 for (const t of model.teams) for (const k of Object.keys(t.logo)) t.logo[k] += `?v=${createHash('sha256').update(readFileSync(t.logo[k])).digest('hex').slice(0, 10)}`;
 writeFileSync(`${out}/data/public.json`, JSON.stringify(model));
-writeFileSync(`${out}/config.json`, JSON.stringify({ publicUrl, apiBase: web.apiBase, builtAt: new Date().toISOString(), commit }, null, 2));
+writeFileSync(`${out}/config.json`, JSON.stringify({ publicUrl, apiBase: web.apiBase, apiTest: web.apiTest, builtAt: new Date().toISOString(), commit }, null, 2));
 writeFileSync(`${out}/.nojekyll`, '');
 // Moduly dostanou do adresy otisk obsahu. Bez něj by prohlížeč po nasazení spojil novou stránku se starým modulem z mezipaměti a web by se nenačetl.
 const modules = readdirSync(`${out}/shared`).filter((f) => f.endsWith('.js')).map((f) => `${out}/shared/${f}`);
 const h = createHash('sha256'); for (const f of modules) h.update(readFileSync(f));
 const v = h.digest('hex').slice(0, 10);
-for (const f of [...modules, `${out}/index.html`]) writeFileSync(f, readFileSync(f, 'utf8').replace(/(from '\.\/(?:shared\/)?[\w-]+\.js)'/g, `$1?v=${v}'`));
+for (const f of [...modules, `${out}/index.html`, `${out}/admin.html`]) writeFileSync(f, readFileSync(f, 'utf8').replace(/(from '\.\/(?:shared\/)?[\w-]+\.js)'/g, `$1?v=${v}'`));
 if (/from '[^'?]+\.js'/.test(readFileSync(`${out}/index.html`, 'utf8'))) throw new Error('V index.html zůstal modul bez otisku.');
 // Stejně tak mapa klubů v iframe: nová verze = nová adresa, telefon pak nedrží starou mapu.
 const mapV = createHash('sha256').update(readFileSync(`${out}/hokej-mapa/index.html`)).digest('hex').slice(0, 10);

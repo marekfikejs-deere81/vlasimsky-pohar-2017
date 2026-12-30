@@ -1,0 +1,57 @@
+name: Databáze a server
+
+# Test: automaticky po změně. Ostrý provoz: jen ručně přes Run workflow → production.
+on:
+  push:
+    branches: [main]
+    paths: ['db/**', 'data/**', 'worker/**', 'shared/**', 'config/**', 'scripts/migrate.mjs', 'package-lock.json', '.github/workflows/server.yml']
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Kam nasadit
+        type: choice
+        options: [test, production]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ inputs.target || 'test' }}
+
+jobs:
+  nasazeni:
+    runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ inputs.target || 'test' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Migrace a doplnění chybějících dat
+        run: node scripts/migrate.mjs
+        env:
+          DATABASE_URL: ${{ inputs.target == 'production' && secrets.NEON_PROD_OWNER_URL || secrets.NEON_TEST_OWNER_URL }}
+      - name: Nasazení serveru
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+          DB_URL: ${{ inputs.target == 'production' && secrets.NEON_PROD_RUNTIME_URL || secrets.NEON_TEST_RUNTIME_URL }}
+        run: |
+          case "$DB_URL" in postgresql://app_runtime:*|postgres://app_runtime:*) ;; *) echo "::error::Server musí používat roli app_runtime."; exit 1;; esac
+          E=""; N=turnaj-2017-api-test; if [ "$TARGET" = production ]; then E="--env production"; N=turnaj-2017-api; fi
+          npx wrangler deploy $E
+          printf '%s' "$DB_URL" | npx wrangler secret put DATABASE_URL $E
+          echo "URL=https://$N.marek-fikejs.workers.dev" >> "$GITHUB_ENV"
+      - name: Kontrola běžícího serveru
+        run: |
+          for i in $(seq 1 12); do sleep 5; curl -s --max-time 15 "$URL/api/health" | tee h.json; echo; jq -e '.ok and .teams == 6' h.json >/dev/null 2>&1 && break; done
+          jq -e '.ok and .teams == 6' h.json
+          curl -s "$URL/api/public" | jq -e '(.matches|length) == 15 and (.blocks|length) > 28' 
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -d '{}' "$URL/api/admin/order")" = 401
+          echo "přihlášení s vymyšleným účtem (čeká se 401):"; curl -s -w ' %{http_code}\n' -X POST -H 'Content-Type: application/json' -d '{"email":"nikdo@example.com","password":"spatne-heslo-123"}' "$URL/api/auth/login"

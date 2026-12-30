@@ -16,6 +16,9 @@ Web turnaje HC Rytíři Vlašim, 27.–28. 3. 2027. Repozitář `marekfikejs-dee
 - `scripts/tisk/vytvor.py` – vytvoří PDF propozic a rozpisu do `web/ke-stazeni/`. Po každé změně týmů, rozpisu nebo kritérií ho spusť, jinak neprojde test.
 - `shared/schedule.js` – časy vždy den + minuta v Europe/Prague. Nikdy pevný posun od UTC (v noci na 28. 3. začíná letní čas).
 - `web/hokej-mapa/` – výchozí zvýraznění „Turnaj 4. tříd 2027“ bere týmy z `data/public.json` a páruje je s klubem na mapě podle `name` (výjimky v `web/hokej-mapa/data/aliases.json`, hlídá test). Až v etapě 3 budou týmy z API, přepnout i `loadCup()` v mapě.
+- `db/` – migrace, práva a naplnění (`db/apply.mjs`, jen doplňuje chybějící řádky). `worker/src/` – server: `index.js` cesty, `actions.js` zápisy správce, `auth.js` přihlášení. `shared/db-model.js` – z databáze stejný model jako ze souborů. `shared/shift.js` – výpočet posunů, stejný pro náhled v Adminu i zápis.
+- `web/admin.html` – Admin. Test: `admin.html?api=test` a web `?api=test`. Ostrý web jede ze souborů v `data/`, dokud je `apiBase` v `config/web.json` prázdné.
+- Workflow `server.yml` – test se nasazuje sám po pushi, produkce jen ručně a po Markově souhlasu. `spravce.yml` – práva správce, jen ručně.
 - `tests/stare-udaje.test.js` – hlídá zbytky předchozích turnajů. Piš „třetina“, nikdy „poločas“.
 
 ## Turnaj
@@ -39,7 +42,7 @@ Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs
 ## Etapy
 1. **Základ** – statický web, data, testy.
 2. Veřejný web: filtr klubu v Programu (hotový, vybírá se jen jeden, volba se neukládá: nové načtení ukáže vždy všechny kluby), Ubytování (hotové, `data/ubytovani.json`, teď vymyšlené údaje s `_ukazka: true` – při doplnění skutečných ho odstranit i se supervizory, ti přijdou až z databáze), restaurace (hotové, `data/tipy.json`), Pro rodiče bez věty o nevstupování na střídačky (Marek ji zrušil 29. 12. 2026), stažení rozpisu (hotové), PDF propozic (hotové, schválené), grafika podle propozic (`web/grafika/`). Marek schválil 30. 12. 2026.
-3. Backend a Admin. Neon: stávající projekt `vlasimsky-pohar-2017` (Marek potvrdil 30. 12. 2026), větve `production` (server `ep-lucky-voice-bhxyh079`) a `test` (`ep-square-smoke-bhdthum1`), role `app_runtime`, Auth zapnuté v obou. Workery `turnaj-2017-api` a `turnaj-2017-api-test`. Klíče jen v GitHub Secrets, platnost ověří workflow `kontrola-db.yml`.
+3. Backend a Admin. Neon: stávající projekt `vlasimsky-pohar-2017` (Marek potvrdil 30. 12. 2026), větve `production` (server `ep-lucky-voice-bhxyh079`) a `test` (`ep-square-smoke-bhdthum1`), role `app_runtime`, Auth zapnuté v obou. Workery `turnaj-2017-api` a `turnaj-2017-api-test`. Klíče jen v GitHub Secrets, platnost ověří workflow `kontrola-db.yml`. V testu hotové: výsledky, nájezdy, los, ruční pořadí, posuny, týmy, loga, ubytování a kontakty, tipy, historie. Zbývá: Marek vyzkouší test, pak produkce (vyplnit `apiBase`, doplnit `soukromi.html`, mapu klubů přepnout na API jen při změně názvů týmů).
 4. Obědy a pošta – hotové do 20. 2. 2027.
 5. Stadion, sponzoři, tisk.
 6. Doména a generálka.
