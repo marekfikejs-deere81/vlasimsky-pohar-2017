@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Stadion · LED 960×576</title>
+<!--
+  Pevná plocha pro LED obrazovku zimního stadionu Vlašim (ASLED RGB 6 C, 960×576 px, 5:3).
+  Řídicí karta LED obvykle zobrazuje jen výřez plochy počítače od levého horního rohu – tahle stránka
+  vykreslí stadionovou obrazovku přesně do 960×576 skutečných pixelů vlevo nahoře, zbytek plochy je černý.
+  Parametry: ?x=0&y=0 posun výřezu, &w=960&h=576 jiná velikost, &test=1 ruční přehlídka snímků, &kalibrace=1 kalibrační obrazec.
+  Zvětšení Windows (125 %, 150 %…) se přepočítá, aby 1 px stránky = 1 LED bod.
+-->
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
+iframe{position:fixed;border:0;display:block;background:#000}
+#hint{position:fixed;right:12px;bottom:12px;font:600 14px system-ui,sans-serif;color:#fff;background:#23405a;border:1px solid #7796ab;border-radius:5px;padding:8px 10px;transition:opacity .4s}
+body.quiet #hint,:fullscreen #hint{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<iframe id="led" title="Stadionová obrazovka"></iframe>
+<div id="hint">Klikni pro celou obrazovku (nebo F11)</div>
+<script>
+const q = new URLSearchParams(location.search);
+const num = (k, d) => { const v = Number(q.get(k)); return Number.isFinite(v) && q.has(k) ? v : d; };
+const W = num('w', 960), H = num('h', 576), X = num('x', 0), Y = num('y', 0);
+const inner = new URLSearchParams();
+for (const k of ['test', 'kalibrace', 'cas', 'api']) if (q.has(k)) inner.set(k, q.get(k));
+const f = document.getElementById('led');
+f.src = 'stadion.html' + (inner.toString() ? '?' + inner : '');
+function place() {
+  const r = window.devicePixelRatio || 1;   // CSS px → skutečné pixely (zvětšení Windows / prohlížeče)
+  Object.assign(f.style, { left: X / r + 'px', top: Y / r + 'px', width: W / r + 'px', height: H / r + 'px' });
+}
+place(); addEventListener('resize', place);
+matchMedia('(resolution: 1dppx)').addEventListener?.('change', place);
+let t; const wake = () => { document.body.classList.remove('quiet'); clearTimeout(t); t = setTimeout(() => document.body.classList.add('quiet'), 4500); };
+document.addEventListener('pointermove', wake); wake();
+const full = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); };
+document.addEventListener('click', full);
+let wl = null;   // notebook nesmí usnout ani zhasnout displej
+async function keepAwake() { try { if (!wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock?.request('screen'); wl?.addEventListener('release', () => { wl = null; }); } } catch { wl = null; } }
+keepAwake(); document.addEventListener('visibilitychange', keepAwake); document.addEventListener('click', keepAwake); setInterval(keepAwake, 60000);
+// Testovací rotace: šipky, Page Up/Down a mezerník předat do vložené stránky.
+if (q.has('test')) addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Enter', 'Backspace', ' '].includes(e.key)) { e.preventDefault(); f.contentWindow.postMessage({ testKey: e.key }, location.origin); } });
+</script>
+</body>
+</html>

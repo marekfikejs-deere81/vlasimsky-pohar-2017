@@ -12,7 +12,7 @@ export const text = (v, max, name, required = false) => {
   if (s.length > max) bad(`${name}: nejvýš ${max} znaků.`);
   return s;
 };
-const url = (v, name) => { const s = text(v, 500, name); if (s && !/^https:\/\/[^\s"<>]+$/.test(s)) bad(`${name}: adresa musí začínat https://`); return s; };
+export const url = (v, name) => { const s = text(v, 500, name); if (s && !/^https:\/\/[^\s"<>]+$/.test(s)) bad(`${name}: adresa musí začínat https://`); return s; };
 const email = (v, name) => { const s = text(v, 200, name).toLowerCase(); if (s && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s)) bad(`${name}: neplatný e-mail.`); return s; };
 
 /** Transakce se zámkem turnaje: dva zápisy najednou se seřadí za sebe. */

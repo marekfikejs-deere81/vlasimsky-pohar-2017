@@ -10,6 +10,7 @@ import { ApiError } from './errors.js';
 import * as A from './actions.js';
 import * as L from './lunch.js';
 import * as P from './people.js';
+import * as E from './extras.js';
 import { processOutbox, mailStatus, retryMail } from './mail.js';
 import { startOAuth, finishOAuth, gmailSend } from './gmail.js';
 import { lunchPdf } from './pdf.js';
@@ -28,8 +29,8 @@ function cors(request, env) {
   const o = request.headers.get('Origin');
   if (!o || !(ORIGINS.has(o) || (env.ENVIRONMENT === 'test' && /^http:\/\/localhost:\d+$/.test(o)))) return { Vary: 'Origin' };
   return {
-    'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match, X-Test-Time, X-Order-Token',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Expose-Headers': 'ETag', 'Access-Control-Max-Age': '86400', Vary: 'Origin',
+    'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match, X-Test-Time, X-Order-Token, X-Name',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Expose-Headers': 'ETag, X-Server-Time', 'Access-Control-Max-Age': '86400', Vary: 'Origin',
   };
 }
 const json = (request, env, body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY, ...cors(request, env), ...extra } });
@@ -112,7 +113,17 @@ const ADMIN = [
   ['PUT', /^\/tips\/(\d+)$/, ({ q, m, b, who }) => A.saveTip(q, +m[1], b, who)],
   ['DELETE', /^\/tips\/(\d+)$/, ({ q, m, who }) => A.deleteTip(q, +m[1], who)],
   ['POST', /^\/tips\/(\d+)\/move$/, ({ q, m, b, who }) => A.moveTip(q, +m[1], Number(b.dir), who)],
-  ['PUT', /^\/logo\/(\d+)\/(web|stadium)$/, ({ q, m, bytes, who }) => A.saveLogo(q, +m[1], m[2], bytes, who), true],
+  ['GET', /^\/visits$/, async ({ q }) => ({ rows: await E.visits(q) })],
+  ['POST', /^\/sponsors$/, ({ q, bytes, who, request }) => E.addSponsor(q, bytes, decodeURIComponent(request.headers.get('X-Name') || ''), who), E.MAX_SPONSOR],
+  ['PUT', /^\/sponsors\/(\d+)$/, ({ q, m, b, who }) => E.updateSponsor(q, +m[1], b, who)],
+  ['PUT', /^\/sponsors\/(\d+)\/(logo|led)$/, ({ q, m, bytes, who }) => E.sponsorLogo(q, +m[1], m[2] === 'led', bytes, who), E.MAX_SPONSOR],
+  ['DELETE', /^\/sponsors\/(\d+)$/, ({ q, m, who }) => E.deleteSponsor(q, +m[1], who)],
+  ['POST', /^\/sponsors\/(\d+)\/move$/, ({ q, m, b, who }) => E.moveSponsor(q, +m[1], Number(b.dir), who)],
+  ['PUT', /^\/stadium$/, ({ q, b, who }) => E.stadiumSettings(q, b, who)],
+  ['PUT', /^\/streams$/, ({ q, b, who }) => E.setStreams(q, b, who)],
+  ['PUT', /^\/propozice$/, ({ q, bytes, who }) => E.savePropozice(q, bytes, who), E.MAX_PDF],
+  ['DELETE', /^\/propozice$/, ({ q, who }) => E.resetPropozice(q, who)],
+  ['PUT', /^\/logo\/(\d+)\/(web|stadium)$/, ({ q, m, bytes, who }) => A.saveLogo(q, +m[1], m[2], bytes, who), 1048576],
   ['DELETE', /^\/logo\/(\d+)\/(web|stadium)$/, ({ q, m, who }) => A.resetLogo(q, +m[1], m[2], who)],
 ];
 
@@ -126,9 +137,21 @@ async function handle(request, env, ctx) {
   }
   if (method === 'GET' && p === '/api/public') {
     const d = await publicData(env, request.headers.has('Authorization')); // správce vidí svůj zápis hned
-    const h = { ETag: d.etag, 'Cache-Control': 'no-cache', ...SECURITY, ...cors(request, env) };
+    const h = { ETag: d.etag, 'X-Server-Time': String(Date.now()), 'Cache-Control': 'no-cache', ...SECURITY, ...cors(request, env) };
     if ((request.headers.get('If-None-Match') || '').includes(d.etag)) return new Response(null, { status: 304, headers: h });
     return new Response(d.text, { headers: { 'Content-Type': 'application/json; charset=utf-8', ...h } });
+  }
+  const img = method === 'GET' && p.match(/^\/api\/sponzor\/(\d+)(\/led)?$/);
+  if (img || (method === 'GET' && p === '/api/propozice.pdf')) {
+    const [r] = img ? await reader(env)(`SELECT ${img[2] ? 'led_mime' : 'mime'} AS mime, encode(${img[2] ? 'led_bytes' : 'bytes'}, 'base64') AS b FROM sponsor WHERE id = $1`, [+img[1]]) : await reader(env)(`SELECT 'application/pdf' AS mime, encode(bytes, 'base64') AS b FROM document WHERE id = 'propozice'`);
+    if (!r?.b) throw new ApiError(404, 'Soubor nenalezen.');
+    return new Response(Uint8Array.from(atob(r.b.replace(/\s/g, '')), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': r.mime, ...SECURITY, ...cors(request, env), ...(img ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox" } : { 'Content-Disposition': 'inline; filename="Turnaj2017_propozice.pdf"' }), 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cache-Control': 'public, max-age=86400' } });
+  }
+  if (method === 'POST' && p === '/api/navsteva') { // jen počítadlo dne; kdo nechce být počítaný, se nepočítá
+    const k = (await request.text()).slice(0, 10), o = cors(request, env);
+    if (['web', 'qr', 'stadion'].includes(k) && o['Access-Control-Allow-Origin'] && request.headers.get('Sec-GPC') !== '1' && request.headers.get('DNT') !== '1' && (!env.STAT_LIMIT || (await env.STAT_LIMIT.limit({ key: 'stat' })).success))
+      ctx.waitUntil(E.countVisit(reader(env), pragueParts(new Date()).day, k).catch(() => {}));
+    return new Response(null, { status: 204, headers: o });
   }
   const logo = method === 'GET' && p.match(/^\/api\/logo\/(\d+)\/(web|stadium)$/);
   if (logo) {
@@ -179,7 +202,7 @@ async function handle(request, env, ctx) {
     if (!m) continue;
     const who = (await requireAdmin(request, { ...env, PUBLIC_URL }, reader(env))).email;
     let b = null, bytes = null;
-    if (binary) { if (Number(request.headers.get('Content-Length') || 0) > 1048576) throw new ApiError(413, 'Logo může mít nejvýš 1 MB.'); bytes = new Uint8Array(await request.arrayBuffer()); }
+    if (binary) { if (Number(request.headers.get('Content-Length') || 0) > binary) throw new ApiError(413, `Soubor může mít nejvýš ${Math.round(binary / 1048576)} MB.`); bytes = new Uint8Array(await request.arrayBuffer()); }
     else if (method === 'PUT' || method === 'POST') b = await body(request);
     const r = await withClient(env, ctx, (q) => fn({ q, m, b, bytes, who, env, request, now: nowOf(request, env) }));
     if (method !== 'GET') { cache = null; if (/orders|summary|requests|mail/.test(p)) ctx.waitUntil(runMail(env, ctx)); }

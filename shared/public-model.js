@@ -18,7 +18,8 @@ export function buildPublicModel({ tournament, teams, schedule, lunches, streams
     teams: teams.map(({ logoExt = 'png', ...t }) => ({ ...t, logo: { web: `loga/web/${t.code}.${logoExt}`, stadium: `loga/stadion/${t.code}.${logoExt}` } })),
     blocks, matches, table: { ...table, manual: Boolean(manualOrder) },
     lunches: lunches.map((l) => ({ id: l.id, day: l.day, from: toMinutes(l.start), to: toMinutes(l.end), teams: l.teams.map(id) })),
-    streams, tips,
+    streams, tips, sponsors: [], propozice: null,
+    stadium: { before: { qr: 20, sponsors: 8 }, ice: { qr: 15, cross: 15, table: 12, sponsors: 8 } },
     // Ubytování jen hostujících týmů. supervisor doplní až API, a to jen se souhlasem se zveřejněním.
     stays: teams.filter((t) => stays[t.code]).map((t) => { const { name, address, map, web, people, supervisor } = stays[t.code]; return { team: t.id, name, address, map, web, people, supervisor: stays._ukazka ? supervisor : null }; }),
     staysSample: Boolean(stays._ukazka), // vymyšlené údaje, web je označí jako ukázku

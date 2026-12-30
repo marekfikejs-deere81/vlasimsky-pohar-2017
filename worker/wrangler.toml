@@ -29,6 +29,11 @@ name = "LOGIN_LIMIT"
 namespace_id = "2017001"
 simple = { limit = 10, period = 60 }
 
+[[ratelimits]]
+name = "STAT_LIMIT"
+namespace_id = "2017011"
+simple = { limit = 3000, period = 60 }
+
 [env.production]
 name = "turnaj-2017-api"
 workers_dev = true
@@ -47,3 +52,8 @@ MAIL_MODE = "test" # test = všechno jen Markovi. live v produkci až po jeho so
 name = "LOGIN_LIMIT"
 namespace_id = "2017002"
 simple = { limit = 10, period = 60 }
+
+[[env.production.ratelimits]]
+name = "STAT_LIMIT"
+namespace_id = "2017012"
+simple = { limit = 3000, period = 60 }

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="loga/web/VLA.png">
+<title>Stadion · Turnaj 4. tříd</title>
+<!-- Obrazovka 960 × 576 (5:3), zvětší se na celé okno. ?test=1 ruční snímky s vymyšlenými výsledky, ?cas=2027-03-27T09:20 jiný čas, ?kalibrace=1, ?api=test zkušební data. -->
+<style>
+@font-face{font-family:Anton;src:url(fonts/anton.ttf);font-display:block}
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#000;overflow:hidden;cursor:none}
+#s{position:absolute;left:50%;top:50%;width:960px;height:576px;transform-origin:0 0;background:#000;color:#fff;font:700 26px/1.15 Arial,"Helvetica Neue",sans-serif;overflow:hidden}
+.bar{position:absolute;left:0;right:0;top:0;height:64px;background:#10295c;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:30px}
+.bar .t{font:400 40px/1 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}.bar .m{font:400 32px/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.5px}
+.foot{position:absolute;left:0;right:0;bottom:0;height:92px;background:#10295c;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 20px}
+.foot small{display:block;font-size:20px;color:#a9d3ff}.foot .n{display:flex;align-items:center;gap:12px;font-size:30px;white-space:nowrap}.foot img{width:76px;height:64px;object-fit:contain}
+.foot .c{font:400 54px/1 Anton,Impact,sans-serif;color:#ffcf62;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vs{position:absolute;top:64px;left:0;right:0;bottom:92px;display:grid;grid-template-columns:330px 300px 330px;align-items:center}
+.vs .tm{text-align:center;padding:0 8px}.vs .tm img{width:300px;height:250px;object-fit:contain;display:block;margin:0 auto 10px}.vs .tm b{font-size:34px;display:block}.vs .tm small{font-size:20px;color:#a9d3ff}
+.sc{text-align:center}.sc .p{margin:10px 0}.sc .p small{display:block;font-size:21px;color:#a9d3ff}.sc .p b{font:400 86px/1.05 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}.sc .p i{display:block;font-style:normal;font-size:20px;color:#ffcf62}
+.mid{position:absolute;top:64px;left:0;right:0;bottom:92px;display:flex;align-items:center;justify-content:center;gap:44px;padding:14px 24px}
+.qr{background:#fff;padding:14px;border-radius:8px;width:384px;height:384px;flex:none}.qr svg{display:block;width:100%;height:100%}
+.big{font:400 64px/1.26 Anton,Impact,sans-serif;text-transform:uppercase}.big.y{color:#ffcf62}.sub{font-size:30px;margin-top:14px;color:#a9d3ff}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:center;padding:0}
+.tab td,.tab th{height:56px;font-size:32px;border-bottom:2px solid #27457f}.tab th{height:36px;font-size:20px;color:#a9d3ff}.tab td:nth-child(2){text-align:left;white-space:nowrap}.tab img{width:64px;height:48px;object-fit:contain;vertical-align:middle;margin-right:12px}.tab .r1{color:#ffcf62}
+.cr td,.cr th{border:2px solid #27457f;height:60px;font-size:25px;width:132px;line-height:1.05}.cr th{width:104px;height:56px}.cr tr:first-child td{height:56px}.cr img{width:84px;height:50px;object-fit:contain;display:block;margin:auto}.cr .x{background:#27457f}.cr small{font-size:21px;color:#a9d3ff;font-weight:700}
+.full{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;gap:8px}.full img.sp{max-width:920px;max-height:536px;width:920px;height:536px;object-fit:contain}
+/* jemný světlý obrys, aby tmavá loga na černé nezanikla; samotná loga se nemění */
+.vs img,.foot img,.tab img,.cr img{filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
+.off{position:absolute;right:8px;top:68px;font-size:16px;color:#ffb27a;z-index:3}.tst{position:absolute;left:8px;top:68px;font-size:16px;color:#ff8a8a;z-index:3}
+.kal{position:absolute;inset:0;border:2px solid #fff}
+</style>
+</head>
+<body><div id="s"></div>
+<script type="module">
+import { toHHMM, dayText, pragueParts, toMinutes, compareTime } from './shared/schedule.js';
+import { flipPeriod, awaitsShootout } from './shared/ranking.js';
+import { stadiumMode, slides, slideAt } from './shared/stadium.js';
+import qrcode from './vendor/qr.bundle.js';
+const Q = new URLSearchParams(location.search), API = Q.get('api') === 'test', TEST = Q.has('test'), box = document.getElementById('s'), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const fit = () => { const k = Math.min(innerWidth / 960, innerHeight / 576); box.style.transform = `scale(${k}) translate(-50%,-50%)`; }; fit(); addEventListener('resize', fit);
+let M = null, base = null, api = '', url = '', qr = '', etag = '', skew = 0, lastOk = 0, shown = '', step = 0;
+const T0 = Date.now(), cas = /^(\d{4}-\d{2}-\d{2})T(\d{1,2}:\d{2})$/.exec(Q.get('cas') || '');
+// Hodiny jdou podle serveru, notebook na stadionu může mít čas špatně.
+const now = () => { if (cas) { const t = toMinutes(cas[2]) + (Date.now() - T0) / 60000; return { day: cas[1], minute: t }; } return pragueParts(new Date(Date.now() + skew)); };
+const team = (id) => M.teams.find((t) => t.id === id), img = (id) => `<img src="${esc(team(id).logo.stadium)}" alt="">`;
+const left = (n, b) => { const s = Math.max(0, Math.round((b.from - n.minute) * 60)), m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+const bar = (n, t) => `<div class="bar"><span class="m">${t}</span><span class="t" data-clock>${toHHMM(n.minute)}</span></div>`;
+function foot(n, b) {
+  if (!b) return '<div class="foot"><div class="n">Turnaj 4. tříd · HC Rytíři Vlašim</div></div>';
+  const m = M.matches.find((x) => x.id === b.match), same = b.day === n.day;
+  return `<div class="foot"><div><small>${same ? 'Připraví se' : `${dayText(b.day)}`} v ${toHHMM(b.from)}</small><div class="n">${img(m.home)}${esc(team(m.home).short)} – ${esc(team(m.away).short)}${img(m.away)}</div></div>${same ? `<div><small style="text-align:right">za</small><div class="c" data-left>${left(n, b)}</div></div>` : ''}</div>`;
+}
+const VIEW = {
+  match(n, X) {
+    const m = M.matches.find((x) => x.id === X.block.match), side = (id, l) => `<div class="tm">${img(id)}<b>${esc(team(id).name)}</b><small>${l}</small></div>`;
+    return `${bar(n, `Zápas č. ${m.id}`)}<div class="vs">${side(m.home, 'domácí')}<div class="sc">${[0, 1].map((i) => { const p = m.periods[i]; return `<div class="p"><small>${i + 1}. třetina</small><b>${p ? `${p.home}:${p.away}` : '– : –'}</b>${p && p.home === p.away ? `<i>${awaitsShootout(p) ? 'čeká na nájezdy' : `nájezdy: ${esc(team(m[p.shootout]).short)}`}</i>` : ''}</div>`; }).join('')}</div>${side(m.away, 'hosté')}</div>${foot(n, X.next)}`;
+  },
+  qr: (n, X) => `${bar(n, X.mode === 'ice' ? 'Úprava ledu' : 'Vítejte na turnaji')}<div class="mid"><div class="qr">${qr}</div><div><div class="big">Výsledky<br>živě v mobilu</div><div class="sub">Namiřte fotoaparát<br>telefonu na kód.</div><div class="sub" style="color:#fff;font-size:24px;overflow-wrap:anywhere">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div></div></div>${foot(n, X.next)}`,
+  cross(n, X) {
+    const cell = (a, b) => { if (a === b) return '<td class="x"></td>'; const m = M.matches.find((x) => [x.home, x.away].includes(a) && [x.home, x.away].includes(b)), B = M.blocks.find((x) => x.match === m.id), P = m.periods.map((p) => (m.home === a ? p : flipPeriod(p))); return `<td>${P.length ? P.map((p) => `${p.home}:${p.away}${p.home === p.away && p.shootout ? '<small> sn</small>' : ''}`).join('<br>') : `<small>${dayText(B.day).slice(0, 2)} ${toHHMM(B.from)}</small>`}</td>`; };
+    return `${bar(n, X.mode === 'ice' ? 'Úprava ledu · křížová tabulka' : 'Křížová tabulka')}<div class="mid" style="padding:4px 14px"><table class="cr"><tr><th></th>${M.teams.map((t) => `<th>${img(t.id)}</th>`).join('')}</tr>${M.teams.map((t) => `<tr><th>${img(t.id)}</th>${M.teams.map((u) => cell(t.id, u.id)).join('')}</tr>`).join('')}</table></div>${foot(n, X.next)}`;
+  },
+  table: (n, X) => `${bar(n, M.table.finished ? 'Konečné pořadí' : 'Průběžné pořadí')}<div class="mid" style="padding:4px 24px"><table class="tab"><tr><th>Poř.</th><th style="text-align:left">Tým</th><th>Třetiny</th><th>Skóre</th><th>Body</th></tr>${M.table.rows.map((r) => `<tr class="${M.table.started && r.rank === 1 ? 'r1' : ''}"><td>${M.table.started ? `${r.rank}.` : '–'}</td><td>${img(r.id)}${esc(team(r.id).name)}</td><td>${r.periods}</td><td>${r.goalsFor}:${r.goalsAgainst}</td><td>${r.points}</td></tr>`).join('')}</table></div>${foot(n, X.next)}`,
+  sponsor: (n, X, s) => `<div class="full"><img class="sp" src="${esc(api + s.sponsor.led)}" alt="${esc(s.sponsor.name)}"></div>`,
+  evening: (n, X) => `${bar(n, 'Dnešní program skončil')}<div class="mid"><div style="text-align:center"><div class="big y">Pokračujeme<br>v neděli v ${toHHMM(X.next.from)}</div><div class="sub">V noci se mění čas. Platí letní čas.</div></div></div>${foot(n, X.next)}`,
+  awards: (n) => `${bar(n, 'Turnaj 4. tříd')}<div class="mid"><div style="text-align:center"><div class="big y" style="font-size:92px">Vyhlášení<br>výsledků</div><div class="sub">Předání pohárů a medailí</div></div></div>${foot(n, null)}`,
+  end: (n) => `${bar(n, 'Turnaj 4. tříd')}<div class="mid"><div style="text-align:center"><div class="big y" style="font-size:92px">Turnaj zakončen</div><div class="sub">Děkujeme všem hráčům, trenérům, rodičům a sponzorům.</div></div></div>${foot(n, null)}`,
+};
+function draw() {
+  if (Q.has('kalibrace')) return calib();
+  if (!M) return;
+  let n = now(), X = stadiumMode(M, n), s;
+  if (TEST) { const L = demo(); const d = L[((step % L.length) + L.length) % L.length]; n = d.now; X = stadiumMode(M, n); s = d.slide; } else s = slideAt(slides(M, X.mode), n.minute * 60);
+  const key = JSON.stringify([X.mode, X.block?.id, X.next?.id, X.next?.from, s.type, s.index, s.sponsor?.id, M.revision, step]), off = api && lastOk && Date.now() - lastOk > 30000;
+  if (key !== shown) { shown = key; box.innerHTML = VIEW[s.type](n, X, s) + '<div class="off" hidden></div>' + (TEST || API ? `<div class="tst">TEST</div>` : ''); }
+  const c = box.querySelector('[data-clock]'), l = box.querySelector('[data-left]'), o = box.querySelector('.off');
+  if (c) c.textContent = toHHMM(n.minute); if (l) l.textContent = left(n, X.next);
+  if (o) { o.hidden = !off; o.textContent = off ? `Bez spojení, data z ${new Date(lastOk + skew).toLocaleTimeString('cs-CZ', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit' })}` : ''; }
+}
+/** Ruční přehlídka všech snímků (šipky, mezerník). Výsledky jsou vymyšlené, nic se neukládá. */
+let demoList = null;
+function demo() {
+  if (demoList) return demoList;
+  const [d1, d2] = M.tournament.days, at = (day, t) => ({ day, minute: toMinutes(t) }), sp = M.sponsors.map((s) => ({ now: at(d1, '8:30'), slide: { type: 'sponsor', sponsor: s } }));
+  return (demoList = [{ now: at(d1, '8:30'), slide: { type: 'qr' } }, ...sp, { now: at(d1, '9:20'), slide: { type: 'match' } }, { now: at(d1, '10:20'), slide: { type: 'match' } }, ...['qr', 'cross', 'table'].map((type) => ({ now: at(d1, '10:05'), slide: { type } })), { now: at(d1, '20:00'), slide: { type: 'evening' } }, { now: at(d2, '16:45'), slide: { type: 'awards' } }, { now: at(d2, '17:30'), slide: { type: 'end' } }]);
+}
+function calib() { if (shown === 'kal') return; shown = 'kal'; box.innerHTML = `<div class="kal"></div><div class="full"><svg width="900" height="520" viewBox="0 0 900 520"><circle cx="450" cy="260" r="240" fill="none" stroke="#fff" stroke-width="2"/><path d="M0 260h900M450 0v520" stroke="#27457f" stroke-width="2"/>${['#fff', '#ff0', '#0ff', '#0f0', '#f0f', '#f00', '#00f', '#888', '#333'].map((c, i) => `<rect x="${i * 100}" y="410" width="100" height="70" fill="${c}"/>`).join('')}<text x="450" y="200" text-anchor="middle" fill="#fff" font-size="54" font-family="Anton,Arial">960 × 576</text><text x="450" y="330" text-anchor="middle" fill="#a9d3ff" font-size="24" font-family="Arial">Celý bílý rámeček, kulatý kruh</text></svg></div>`; }
+async function live() {
+  if (!api) return;
+  try {
+    const t0 = Date.now(), r = await fetch(`${api}/api/public`, { headers: etag ? { 'If-None-Match': etag } : {}, cache: 'no-store', signal: AbortSignal.timeout(6000) }), st = Number(r.headers.get('X-Server-Time'));
+    if (st) skew = st - (t0 + Date.now()) / 2;
+    if (!r.ok && r.status !== 304) return;
+    lastOk = Date.now(); if (r.status === 304) return;
+    etag = r.headers.get('ETag') || ''; const m = await r.json();
+    for (const t of m.teams) { const f = base.teams.find((x) => x.id === t.id); if (f) t.logo = { ...f.logo }; if (t.logoUpload?.stadium) t.logo.stadium = api + t.logoUpload.stadium; }
+    if (!TEST) M = m; else { m.matches = M.matches; m.table = M.table; M = m; demoList = null; }
+    for (const s of m.sponsors) new Image().src = api + s.led; // připravit předem
+  } catch { /* obrazovka svítí dál z posledních dat */ }
+}
+async function start() {
+  try {
+    const [c, b] = await Promise.all(['config.json', 'data/public.json'].map((u) => fetch(u, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(); return r.json(); })));
+    api = API ? c.apiTest : c.apiBase; url = c.publicUrl; base = b; M = structuredClone(b);
+    const q = qrcode(0, 'M'); q.addData(`${url}?z=qr`); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  } catch { setTimeout(start, 5000); return; }
+  if (TEST) { const { rank } = await import('./shared/ranking.js'); M.matches[0].periods = [{ home: 3, away: 2, shootout: null }, { home: 2, away: 2, shootout: 'away' }]; M.matches[1].periods = [{ home: 1, away: 1, shootout: null }]; M.matches[2].periods = [{ home: 4, away: 0, shootout: null }, { home: 1, away: 5, shootout: null }]; M.table = rank(M.teams.map((t) => t.id), M.matches); }
+  if (api) { try { fetch(`${api}/api/navsteva`, { method: 'POST', body: 'stadion' }).catch(() => {}); } catch { /* nevadí */ } }
+  await live(); draw(); setInterval(draw, 250); setInterval(live, 5000);
+  setInterval(() => { if (now().minute % 1440 > 240 && now().minute < 245 && Date.now() - T0 > 36e5) location.reload(); }, 60000); // jednou v noci čerstvý start
+}
+const key = (k) => { if (!TEST) return; if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) step++; else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) step--; else return; draw(); };
+addEventListener('keydown', (e) => key(e.key)); addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.testKey) key(e.data.testKey); });
+addEventListener('click', () => { if (TEST && (document.fullscreenElement || parent !== window)) key(' '); if (parent === window) document.documentElement.requestFullscreen?.().catch(() => {}); awake(); });
+let wl = null; async function awake() { try { if (!wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock?.request('screen'); wl?.addEventListener('release', () => { wl = null; }); } } catch { wl = null; } }
+awake(); document.addEventListener('visibilitychange', awake); setInterval(awake, 60000);
+if (Q.has('kalibrace')) calib(); else start();
+</script>
+</body>
+</html>

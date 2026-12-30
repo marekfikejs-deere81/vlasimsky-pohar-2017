@@ -10,6 +10,8 @@ import { planShift } from '../shared/shift.js';
 import * as L from '../worker/src/lunch.js';
 import * as P from '../worker/src/people.js';
 import { processOutbox, route } from '../worker/src/mail.js';
+import * as E from '../worker/src/extras.js';
+import { stadiumMode, slides, slideAt } from '../shared/stadium.js';
 import { MailError } from '../worker/src/gmail.js';
 import { lunchPdf } from '../worker/src/pdf.js';
 import { orderState, totalPrice, stampNow, deadlineText } from '../shared/orders.js';
@@ -214,4 +216,28 @@ test('Pošta: v testu jde vše jen Markovi, chyby se opakují, nejasné se nepos
   await L.enqueue(q, 'x', 'x2', 'a@b.cz', null, { subject: 'S', body: 'B' }); await processOutbox(q, env, async () => { throw new Error('spadlo'); }); [m] = await mails('x2'); assert.equal(m.status, 'unknown');
   assert.equal(await processOutbox(q, env, async () => 'id'), 0);
   await q('SELECT smazat_emaily()'); assert.equal((await mails('x1'))[0].to_addr, 'cizi@example.com'); // před 30. 6. 2027 nic nemaže
+});
+
+test('Stadion: režimy podle času, snímky vždy navážou, bez sponzorů nikdy prázdno', () => {
+  const M = loadModel(), mode = (t) => stadiumMode(M, at(t)).mode;
+  assert.deepEqual(['2027-03-26T20:00', `${SO}T7:00`, `${SO}T9:00`, `${SO}T10:00`, `${SO}T10:15`, `${SO}T18:44`, `${SO}T18:45`, `${SO}T23:59`, `${NE}T7:59`, `${NE}T8:00`, `${NE}T16:35`, `${NE}T16:50`, `${NE}T17:00`, '2027-03-29T9:00'].map(mode),
+    ['before', 'before', 'match', 'ice', 'match', 'match', 'evening', 'evening', 'before', 'match', 'awards', 'awards', 'end', 'end']);
+  assert.equal(stadiumMode(M, at(`${SO}T19:00`)).next.from, 480);
+  assert.deepEqual(slides(M, 'before').map((s) => s.type), ['qr']);
+  const S = { ...M, sponsors: [{ id: 1 }, { id: 2 }] }; assert.deepEqual(slides(S, 'before').map((s) => s.type), ['qr', 'sponsor', 'sponsor']);
+  assert.deepEqual(slides(S, 'ice').map((s) => s.type), ['qr', 'cross', 'table', 'sponsor', 'sponsor']);
+  assert.deepEqual(slides({ ...S, sponsors: [], stadium: { before: { qr: 0, sponsors: 5 }, ice: { qr: 0, cross: 0, table: 0, sponsors: 5 } } }, 'ice').map((s) => s.type), ['qr']);
+  const L = slides(S, 'before'); assert.equal(slideAt(L, 36 * 100 + 19).type, 'qr'); assert.equal(slideAt(L, 36 * 100 + 20).sponsor.id, 1); assert.equal(slideAt(L, 36 * 100 + 35).sponsor.id, 2);
+});
+test('Sponzoři, délky snímků, přenosy, propozice, návštěvnost', async () => {
+  const png = new Uint8Array(readFileSync('loga/web/SPA.png')), enc = (s) => new TextEncoder().encode(s);
+  assert.deepEqual((await model()).sponsors, []);
+  const a = await E.addSponsor(q, png, 'První', who), b = await E.addSponsor(q, png, 'Druhý', who); await E.moveSponsor(q, b.id, -1, who);
+  await E.updateSponsor(q, a.id, { name: 'První s.r.o.', url: 'https://example.com' }, who); await E.sponsorLogo(q, a.id, true, png, who);
+  const M = await model(); assert.deepEqual(M.sponsors.map((s) => s.name), ['Druhý', 'První s.r.o.']); assert.match(M.sponsors[1].led, /\/led\?v=/); assert.doesNotMatch(M.sponsors[0].led, /\/led/);
+  await assert.rejects(E.addSponsor(q, enc('<html>'), 'X', who), /PNG/); await assert.rejects(E.updateSponsor(q, a.id, { name: 'X', url: 'javascript:1' }, who), /https/);
+  await E.stadiumSettings(q, { before_qr: 10, before_sponsors: '5', ice_qr: 0, ice_cross: 20, ice_table: 20, ice_sponsors: 5 }, who); assert.equal((await model()).stadium.before.qr, 10);
+  await E.setStreams(q, { vychozi: 'https://example.com/a', zapasy_3: 'https://example.com/3' }, who); assert.equal((await model()).streams.zapasy[3], 'https://example.com/3');
+  await assert.rejects(E.savePropozice(q, enc('nic'), who), /není PDF/); await E.savePropozice(q, enc('%PDF-1.7'), who); assert.match((await model()).propozice, /propozice\.pdf\?v=/); await E.resetPropozice(q, who); assert.equal((await model()).propozice, null);
+  await E.countVisit(q, SO, 'qr'); await E.countVisit(q, SO, 'qr'); assert.equal((await E.visits(q))[0].n, 2);
 });
