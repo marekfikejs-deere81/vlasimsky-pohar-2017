@@ -92,6 +92,7 @@ test('Ubytování: 5 hostujících týmů, v repozitáři žádný skutečný ko
   assert.equal(M.staysSample, Boolean(raw._ukazka));
   for (const [k, v] of Object.entries(raw)) if (!k.startsWith('_')) {
     const { supervisor: S, ...rest } = v;
+    for (const p of ['players', 'coaches', 'parents']) assert.ok(v.people[p] === null || (Number.isInteger(v.people[p]) && v.people[p] >= 0), `${k}: ${p}`);
     assert.doesNotMatch(JSON.stringify(rest), /@|(\d{3}\s?){3}/);
     // Supervizor smí být jen vymyšlený a jen v označené ukázce.
     if (S) { assert.ok(raw._ukazka); assert.match(S.phone, /^000 000 00\d$/); assert.match(S.email, /@example\.com$/); }
