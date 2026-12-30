@@ -42,6 +42,7 @@ del{color:#6d8294}.tm{white-space:nowrap;font-size:14px}.ord{display:grid;grid-t
 .tl{height:28px;width:41px;object-fit:contain;flex:none}.tname{display:flex;align-items:center;gap:8px}
 .lg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}.lg img{width:72px;height:56px;object-fit:contain;border-radius:8px;border:1px solid #d8e4ed;padding:4px;background:#fff}.lg img.dark{background:#000}
 details>summary{cursor:pointer;font-weight:700;min-height:32px;display:list-item}
+.zive{display:inline-block;background:#c4281c;color:#fff;font-size:12px;font-weight:800;line-height:1;border-radius:5px;padding:4px 6px;vertical-align:2px}.cqr{width:220px;margin:10px auto;background:#fff}.cqr svg{display:block;width:100%;height:auto}
 .login{max-width:400px;margin:24px auto}.link{border:0;background:none;color:#114b83;text-decoration:underline;padding:4px;min-height:44px}
 </style>
 </head>
@@ -51,7 +52,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:32px;display:list-item
 <main id="app"><p>Načítání…</p></main>
 <script type="module">
 import { toHHMM, toMinutes, dayText, pragueParts, blockAt } from './shared/schedule.js';
-import { periodPoints, awaitsShootout } from './shared/ranking.js';
+import { periodPoints, awaitsShootout, matchFinished } from './shared/ranking.js';
 import { planShift, endCandidates, lunchWarnings } from './shared/shift.js';
 import { FIELDS, portions, dayPortions, totalPrice, czk, orderState, stamp, dateText, deadlineText } from './shared/orders.js';
 
@@ -60,7 +61,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const params = new URLSearchParams(location.search), TEST = params.get('api') === 'test', KEY = TEST ? 't17_admin_test' : 't17_admin';
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch { /* soukromý režim */ } } };
 let api = '', auth = store.get(), M = null, S = null, files = {}, tab = 'vysledky', msg = null, openMatch = null, editing = null, dirty = false, busy = false, testTime = '';
-let end = { block: null, at: '', mode: '', lunch: null }, man = { block: '', minutes: '', lunch: null }, order = null, lotOrder = null, audit = null, posta = null, visits = null, pub = '', links = null, copied = null;
+let end = { block: null, at: '', mode: '', lunch: null }, man = { block: '', minutes: '', lunch: null }, order = null, lotOrder = null, audit = null, scorerToken = null, scorerQr = '', posta = null, visits = null, pub = '', links = null, copied = null;
 
 const team = (id) => M.teams.find((t) => t.id === id), nm = (id) => esc(team(id).short);
 const src = (t, v = 'web') => (t.logoUpload?.[v] ? api + t.logoUpload[v] : files[t.id]?.[v] || t.logo[v]);
@@ -119,20 +120,27 @@ function reset(token) { form(`<h3>Nové heslo</h3><label>Nové heslo (aspoň 10 
 const stepper = (who, id, v) => `<div class="step"><span class="tname">${logo(id)}<b>${nm(id)}</b></span><button type="button" data-step="${who}:-1" aria-label="${nm(id)} ubrat gól">−</button><input name="${who}" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="${v}" aria-label="Góly ${nm(id)}"><button type="button" data-step="${who}:1" aria-label="${nm(id)} přidat gól">+</button></div>`;
 function third(m, no) {
   const p = m.periods[no - 1], key = `${m.id}:${no}`;
-  if (no === 2 && !m.periods[0]) return '<div class="third muted">2. třetina: nejdřív zapiš první.</div>';
+  if (no === 2 && !m.periods[0]) return '<div class="third muted">2. poločas: nejdřív zapiš první.</div>';
   if (p && editing !== key) {
-    const [a, b] = periodPoints(p), draw = p.home === p.away, w = p.shootout && nm(p.shootout === 'home' ? m.home : m.away);
-    return `<div class="third"><h3>${no}. třetina: ${p.home}:${p.away} <small>(body ${a}:${b})</small></h3>
+    const [a, b] = periodPoints(p), draw = !p.live && p.home === p.away, w = p.shootout && nm(p.shootout === 'home' ? m.home : m.away);
+    return `<div class="third"><h3>${no}. poločas: ${p.home}:${p.away} <small>${p.live ? '<b class="zive">ŽIVĚ</b>' : `(body ${a}:${b})`}</small></h3>
       ${draw ? `<p>${w ? `Nájezdy vyhrál <b>${w}</b>.` : '<b>Remíza, chybí vítěz nájezdů:</b>'}</p><div class="row">${[['home', m.home], ['away', m.away]].map(([s, id]) => `<button type="button" class="${w ? '' : 'pri'} grow" data-so="${key}:${s}" ${p.shootout === s ? 'disabled' : ''}>Nájezdy vyhrál ${nm(id)}</button>`).join('')}${w ? `<button type="button" data-so="${key}:">Zrušit nájezdy</button>` : ''}</div>` : ''}
-      <div class="row"><button type="button" data-edit="${key}">Opravit skóre</button>${no === m.periods.length ? `<button type="button" class="del" data-delp="${key}">Smazat třetinu</button>` : ''}</div></div>`;
+      <div class="row"><button type="button" data-edit="${key}">Opravit skóre</button>${p.live ? `<button type="button" data-finish="${key}">Ukončit poločas</button>` : ''}${no === m.periods.length ? `<button type="button" class="del" data-delp="${key}">Smazat poločas</button>` : ''}</div></div>`;
   }
-  return `<form class="third" data-period="${key}"><h3>${no}. třetina</h3>${stepper('home', m.home, p?.home ?? 0)}${stepper('away', m.away, p?.away ?? 0)}<div class="row"><button class="pri grow">Uložit ${no}. třetinu</button>${p ? '<button type="button" data-edit="">Zrušit</button>' : ''}</div></form>`;
+  return `<form class="third" data-period="${key}"><h3>${no}. poločas</h3>${stepper('home', m.home, p?.home ?? 0)}${stepper('away', m.away, p?.away ?? 0)}<div class="row"><button class="pri grow">Uložit ${no}. poločas</button>${p ? '<button type="button" data-edit="">Zrušit</button>' : ''}</div></form>`;
+}
+const casUrl = () => new URL(`casomira.html${TEST ? '?api=test' : ''}#${scorerToken}`, location.href).href;
+function scorerHtml() {
+  const L = S.scorer.link, t = (x) => new Date(x).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const st = !L ? 'Zatím není vytvořený žádný odkaz.' : L.paired_at ? `Zapisuje <b>${esc(L.device_name || 'spárované zařízení')}</b>, naposledy připojeno ${t(L.seen_at)}.` : 'Odkaz čeká na spuštění v zařízení časoměřiče.';
+  return `<div class="card"><h3>Časomíra</h3><p>${st}</p>${scorerToken && L && !L.paired_at ? `<div class="warn">Odkaz funguje jen v jednom zařízení a ukáže se jen teď. Na iPadu ho otevři v Safari fotoaparátem a klepni na <b>Spustit časomíru</b>.</div><div class="cqr">${scorerQr}</div><div class="row"><button type="button" class="pri grow" data-sccopy>${copied === 'sc' ? 'Zkopírováno' : 'Zkopírovat odkaz'}</button></div>` : ''}
+    <div class="row"><button type="button" class="${L ? '' : 'pri'}" data-scnew>${L ? 'Vytvořit nový odkaz' : 'Vytvořit odkaz pro časomíru'}</button>${L ? '<button type="button" class="del" data-scoff>Vypnout</button>' : ''}</div></div>`;
 }
 function tabVysledky() {
   const cur = blockAt(M.blocks, now())?.match;
-  return M.tournament.days.map((d) => `<h2>${dayText(d)}</h2>${M.blocks.filter((b) => b.day === d && b.match != null).map((b) => {
+  return scorerHtml() + M.tournament.days.map((d) => `<h2>${dayText(d)}</h2>${M.blocks.filter((b) => b.day === d && b.match != null).map((b) => {
     const m = match(b.match), open = openMatch === m.id, wait = m.periods.some(awaitsShootout);
-    return `<article class="card${cur === m.id ? ' live' : ''}"><button type="button" class="mhead" data-open="${m.id}" aria-expanded="${open}"><span class="no">${toHHMM(b.from)}</span><span><b>${nm(m.home)} – ${nm(m.away)}</b><small>Zápas č. ${m.id}${cur === m.id ? ' · podle plánu běží' : ''}${wait ? ' · <b>chybí nájezdy</b>' : ''}</small></span><span class="sc">${m.periods.map((p) => `${p.home}:${p.away}`).join('<br>') || '–'}</span></button>${open ? third(m, 1) + third(m, 2) : ''}</article>`;
+    return `<article class="card${cur === m.id ? ' live' : ''}"><button type="button" class="mhead" data-open="${m.id}" aria-expanded="${open}"><span class="no">${toHHMM(b.from)}</span><span><b>${nm(m.home)} – ${nm(m.away)}</b><small>Zápas č. ${m.id}${cur === m.id ? ' · podle plánu běží' : ''}${wait ? ' · <b>chybí nájezdy</b>' : ''}</small></span><span class="sc">${m.periods.map((p) => `${p.live ? '<b class="zive">ŽIVĚ</b> ' : ''}${p.home}:${p.away}`).join('<br>') || '–'}</span></button>${open ? third(m, 1) + third(m, 2) + (S.scorer.done.includes(m.id) ? `<p class="muted">Ukončila časomíra, dál se mění jen tady.</p>${matchFinished(m) ? '' : `<button type="button" data-screturn="${m.id}">Vrátit zápas časomíře</button>`}` : '') : ''}</article>`;
   }).join('')}`).join('');
 }
 
@@ -140,7 +148,7 @@ function tabVysledky() {
 function tabPoradi() {
   const R = M.table.rows, tied = Object.values(Object.groupBy ? Object.groupBy(R.filter((r) => r.tie), (r) => r.rank) : R.filter((r) => r.tie).reduce((a, r) => ((a[r.rank] ||= []).push(r), a), {}));
   const list = (ids, k) => ids.map((id, i) => `<div class="ord"><b>${i + 1}.</b><span class="tname">${logo(id)}${nm(id)}</span><button type="button" data-mv="${k}:${i}:-1" ${i ? '' : 'disabled'} aria-label="${nm(id)} výš">↑</button><button type="button" data-mv="${k}:${i}:1" ${i < ids.length - 1 ? '' : 'disabled'} aria-label="${nm(id)} níž">↓</button></div>`).join('');
-  return `<div class="card"><h3>Průběžné pořadí${M.table.manual ? ' – určené ručně' : ''}</h3><table><tr><th class="n">Poř.</th><th>Tým</th><th class="n">Třetiny</th><th class="n">Skóre</th><th class="n">Body</th></tr>${R.map((r) => `<tr><td class="n">${M.table.started ? r.rank : '–'}</td><td><span class="tname">${logo(r.id)}${nm(r.id)}</span></td><td class="n">${r.periods}</td><td class="n">${r.goalsFor}:${r.goalsAgainst}</td><td class="n"><b>${r.points}</b></td></tr>`).join('')}</table></div>
+  return `<div class="card"><h3>Průběžné pořadí${M.table.manual ? ' – určené ručně' : ''}</h3><table><tr><th class="n">Poř.</th><th>Tým</th><th class="n">Poločasy</th><th class="n">Skóre</th><th class="n">Body</th></tr>${R.map((r) => `<tr><td class="n">${M.table.started ? r.rank : '–'}</td><td><span class="tname">${logo(r.id)}${nm(r.id)}</span></td><td class="n">${r.periods}</td><td class="n">${r.goalsFor}:${r.goalsAgainst}</td><td class="n"><b>${r.points}</b></td></tr>`).join('')}</table></div>
   <div class="card"><h3>Los pořadatele</h3>${M.table.finished && tied.length && !M.table.manual ? tied.map((g) => { const ids = lotOrder?.length && g.every((r) => lotOrder.includes(r.id)) ? lotOrder : g.map((r) => r.id); return `<p>Úplně nerozhodně jsou týmy na ${g[0].rank}. místě. Seřaď je podle losu:</p>${list(ids, 'lot')}<div class="row"><button type="button" class="pri" data-lot="${ids}">Uložit los</button></div>`; }).join('') : '<p class="muted">Los se nabídne po posledním zápase, když budou týmy nerozhodně ve všech kritériích.</p>'}${Object.keys(M.lots).length ? '<div class="row"><button type="button" class="del" data-lotclear>Zrušit zapsaný los</button></div>' : ''}</div>
   <div class="card"><details ${order || M.table.manual ? 'open' : ''}><summary>Ruční pořadí</summary><p class="muted">Jen pro mimořádný případ. Přebije výpočet, statistiky zůstanou.</p>${list(order || R.map((r) => r.id), 'order')}<div class="row"><button type="button" class="pri" data-ordersave>Použít ruční pořadí</button>${M.table.manual ? '<button type="button" data-orderauto>Vrátit automatické pořadí</button>' : ''}</div></details></div>`;
 }
@@ -231,14 +239,14 @@ function stadiumHtml() {
     <form data-stadium><h3 style="margin-top:14px">Před prvním zápasem (sekundy)</h3><div class="g2">${f('QR kód', 'before', 'qr')}${f('Každý sponzor', 'before', 'sponsors')}</div><h3 style="margin-top:14px">Úprava ledu (sekundy)</h3><div class="g2">${f('QR kód', 'ice', 'qr')}${f('Křížová tabulka', 'ice', 'cross')}${f('Pořadí', 'ice', 'table')}${f('Každý sponzor', 'ice', 'sponsors')}</div><small>0 = snímek vynechat. Bez sponzorů svítí QR kód.</small><div class="row"><button class="pri">Uložit délky</button></div></form></details></div>
   <div class="card"><details><summary>Odkazy na přenosy</summary><form data-streams>${inp('Společný odkaz pro všechny zápasy', 'vychozi', V.vychozi, 'type="url" required')}${M.matches.map((m) => `<p style="margin-bottom:0"><b>č. ${m.id} ${nm(m.home)} – ${nm(m.away)}</b></p><div class="g2">${inp('Přenos', `zapasy_${m.id}`, V.zapasy[m.id], 'type="url" placeholder="společný odkaz"')}${inp('Záznam', `zaznamy_${m.id}`, V.zaznamy[m.id], 'type="url" placeholder="nepovinné"')}</div>`).join('')}<div class="row"><button class="pri">Uložit odkazy</button></div></form></details></div>`;
 }
-const ACT = { 'sponsor.add': 'Nový sponzor', 'sponsor.update': 'Úprava sponzora', 'sponsor.logo': 'Logo sponzora', 'sponsor.delete': 'Smazaný sponzor', 'sponsor.move': 'Pořadí sponzorů', 'stadium.settings': 'Délky snímků na stadionu', streams: 'Odkazy na přenosy', 'propozice.set': 'Nové PDF propozic', 'propozice.reset': 'Výchozí PDF propozic', 'lunch.order': 'Objednávka obědů', 'lunch.delete': 'Smazaná objednávka', 'lunch.settings': 'Nastavení obědů', 'lunch.window': 'Čas oběda', 'lunch.links': 'Nové odkazy na obědy', 'lunch.summary': 'Souhrn obědů odeslán', 'people.confirm': 'Žádost o změnu počtu', 'people.approve': 'Změna počtu schválena', 'people.reject': 'Změna počtu zamítnuta', 'gmail.paired': 'Spárovaný Gmail', 'period.save': 'Zápis třetiny', 'period.change': 'Oprava třetiny', 'period.delete': 'Smazaná třetina', 'order.manual': 'Ruční pořadí', 'order.auto': 'Automatické pořadí', 'lot.set': 'Los', 'lot.clear': 'Zrušený los', 'schedule.shift': 'Posun programu', 'schedule.undo': 'Posun vrácen', 'team.update': 'Název týmu', 'stay.update': 'Ubytování a kontakty', 'stay.sample': 'Upozornění u ubytování', 'tip.add': 'Nový tip', 'tip.update': 'Úprava tipu', 'tip.delete': 'Smazaný tip', 'tip.move': 'Pořadí tipů', 'logo.set': 'Nové logo', 'logo.reset': 'Původní logo', 'admin.add': 'Nový správce' };
+const ACT = { 'sponsor.add': 'Nový sponzor', 'sponsor.update': 'Úprava sponzora', 'sponsor.logo': 'Logo sponzora', 'sponsor.delete': 'Smazaný sponzor', 'sponsor.move': 'Pořadí sponzorů', 'stadium.settings': 'Délky snímků na stadionu', streams: 'Odkazy na přenosy', 'propozice.set': 'Nové PDF propozic', 'propozice.reset': 'Výchozí PDF propozic', 'lunch.order': 'Objednávka obědů', 'lunch.delete': 'Smazaná objednávka', 'lunch.settings': 'Nastavení obědů', 'lunch.window': 'Čas oběda', 'lunch.links': 'Nové odkazy na obědy', 'lunch.summary': 'Souhrn obědů odeslán', 'people.confirm': 'Žádost o změnu počtu', 'people.approve': 'Změna počtu schválena', 'people.reject': 'Změna počtu zamítnuta', 'gmail.paired': 'Spárovaný Gmail', 'period.live.start': 'Časomíra: začátek poločasu', 'period.live.goal': 'Časomíra: gól', 'period.live.undo': 'Časomíra: ubraný gól', 'period.live.end': 'Časomíra: konec poločasu', 'period.live.shootout': 'Časomíra: nájezdy', 'period.live.close': 'Časomíra: konec zápasu, nájezdy doplní Admin', 'scorer.link': 'Nový odkaz pro časomíru', 'scorer.off': 'Časomíra vypnutá', 'scorer.pair': 'Časomíra spárovaná', 'scorer.return': 'Zápas vrácený časomíře', 'period.save': 'Zápis poločasu', 'period.change': 'Oprava poločasu', 'period.delete': 'Smazaný poločas', 'order.manual': 'Ruční pořadí', 'order.auto': 'Automatické pořadí', 'lot.set': 'Los', 'lot.clear': 'Zrušený los', 'schedule.shift': 'Posun programu', 'schedule.undo': 'Posun vrácen', 'team.update': 'Název týmu', 'stay.update': 'Ubytování a kontakty', 'stay.sample': 'Upozornění u ubytování', 'tip.add': 'Nový tip', 'tip.update': 'Úprava tipu', 'tip.delete': 'Smazaný tip', 'tip.move': 'Pořadí tipů', 'logo.set': 'Nové logo', 'logo.reset': 'Původní logo', 'admin.add': 'Nový správce' };
 function auditText(r) {
   const a = r.after || {}, b = r.before || {}, p = (x) => `${x.home}:${x.away}${x.shootout ? ` (nájezdy ${nm(match(x.match)[x.shootout])})` : ''}`;
-  if (r.action.startsWith('period')) { const x = r.after || r.before, m = match(x.match); return `č. ${m.id} ${nm(m.home)} – ${nm(m.away)}, ${x.no}. třetina: ${r.before && r.after ? `${p(b)} → ${p(a)}` : p(x)}`; }
+  if (r.action.startsWith('period')) { const x = r.after || r.before, m = match(x.match); return `č. ${m.id} ${nm(m.home)} – ${nm(m.away)}, ${x.no}. poločas: ${r.before && r.after ? `${p(b)} → ${p(a)}` : p(x)}`; }
   if (a.label) return esc(a.label); if (a.team || b.team) return nm(a.team || b.team); if (a.order) return a.order.map(nm).join(', ');
   return esc(a.title || b.title || '');
 }
-const tabHistorie = () => (audit ? `<div class="card"><p class="muted">Posledních 200 změn.</p><table>${audit.map((r) => `<tr><td><small>${new Date(r.at).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></td><td><b>${ACT[r.action] || esc(r.action)}</b><br>${auditText(r)}</td></tr>`).join('') || '<tr><td>Zatím žádná změna.</td></tr>'}</table></div>` : '<p>Načítání…</p>');
+const tabHistorie = () => (audit ? `<div class="card"><p class="muted">Posledních 500 změn.</p><table>${audit.map((r) => `<tr><td><small>${new Date(r.at).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></td><td><b>${ACT[r.action] || esc(r.action)}</b><br>${auditText(r)}</td></tr>`).join('') || '<tr><td>Zatím žádná změna.</td></tr>'}</table></div>` : '<p>Načítání…</p>');
 
 const TABS = { vysledky: ['Výsledky', tabVysledky], stazeni: ['Ke stažení', tabStazeni], poradi: ['Pořadí a los', tabPoradi], rozpis: ['Rozpis', tabRozpis], tymy: ['Týmy', tabTymy], obedy: ['Obědy', tabObedy], posta: ['Pošta', tabPosta], tipy: ['Tipy', tabTipy], propozice: ['Propozice', tabPropozice], sponzori: ['Sponzoři', tabSponzori], navstevnost: ['Návštěvnost', tabNavsteva], historie: ['Historie', tabHistorie] };
 function render(keep = true) {
@@ -271,8 +279,18 @@ app.addEventListener('click', async (e) => {
   else if (d.open) { openMatch = openMatch === +d.open ? null : +d.open; editing = null; dirty = false; render(); }
   else if (d.step) { const [w, n] = d.step.split(':'), i = b.closest('form').elements[w]; i.value = Math.min(99, Math.max(0, (parseInt(i.value, 10) || 0) + +n)); dirty = true; }
   else if ('edit' in d) { editing = d.edit || null; dirty = false; render(); }
+  else if ('scnew' in d) {
+    if (S.scorer.link && !confirm('Vytvořit nový odkaz? Dosavadní zařízení hned přestane zapisovat. Zapsané skóre zůstane.')) return;
+    busy = true; b.disabled = true;
+    try { scorerToken = (await call('POST', '/api/admin/scorer', {})).token; copied = null; const { default: qr } = await import('./vendor/qr.bundle.js'), Q = qr(0, 'M'); Q.addData(casUrl()); Q.make(); scorerQr = Q.createSvgTag({ cellSize: 4, margin: 4, scalable: true }); await load(); } catch (x) { if (!x.silent) say(x.message, true); }
+    busy = false; if (auth) render();
+  }
+  else if ('scoff' in d) { if (confirm('Vypnout časomíru? Zařízení hned přestane zapisovat.')) { scorerToken = null; await save('DELETE', '/api/admin/scorer', null, 'Časomíra je vypnutá.'); if (auth) render(); } }
+  else if ('sccopy' in d) { try { await navigator.clipboard.writeText(casUrl()); copied = 'sc'; } catch { say('Kopírování se nepovedlo. Použij QR kód.', true); } render(); }
+  else if (d.screturn) { await save('POST', `/api/admin/scorer/return/${d.screturn}`, {}, 'Zápas je zpátky v časomíře.'); if (auth) render(); }
+  else if (d.finish) { const [m, n] = d.finish.split(':'), p = match(+m).periods[n - 1]; if (confirm(`Ukončit ${n}. poločas za stavu ${p.home}:${p.away}?`)) { await save('PUT', key(d.finish), { home: p.home, away: p.away, finish: true, known: p }, `${n}. poločas je ukončený.`); if (auth) render(); } }
   else if (d.so) { const [m, n, s] = d.so.split(':'), p = match(+m).periods[n - 1]; await save('PUT', key(d.so), { home: p.home, away: p.away, shootout: s || null, known: p }, 'Nájezdy uložené.'); if (auth) render(); }
-  else if (d.delp) { if (confirm('Opravdu smazat zapsanou třetinu?')) { await save('DELETE', key(d.delp), null, 'Třetina smazaná.'); if (auth) render(); } }
+  else if (d.delp) { if (confirm('Opravdu smazat zapsaný poločas?')) { await save('DELETE', key(d.delp), null, 'Poločas smazaný.'); if (auth) render(); } }
   else if (d.mv) { const [k, i, n] = d.mv.split(':'), l = k === 'order' ? [...(order || M.table.rows.map((r) => r.id))] : [...b.closest('.card').querySelector('[data-lot]').dataset.lot.split(',').map(Number)], j = +i + +n; [l[i], l[j]] = [l[j], l[i]]; if (k === 'order') order = l; else lotOrder = l; render(); }
   else if (d.lot) { await save('PUT', '/api/admin/lots', { order: d.lot.split(',').map(Number) }, 'Los uložený.'); lotOrder = null; if (auth) render(); }
   else if ('lotclear' in d) { await save('DELETE', '/api/admin/lots', null, 'Los zrušený.'); if (auth) render(); }
@@ -288,7 +306,7 @@ app.addEventListener('submit', async (e) => {
   const f = e.target, d = f.dataset; if (!Object.keys(d).length) return;
   e.preventDefault();
   const v = Object.fromEntries(new FormData(f)); let ok;
-  if (d.period) { const [m, n] = d.period.split(':'), p = match(+m).periods[n - 1] || null, g = (x) => (/^\d{1,2}$/.test(x) ? +x : null), home = g(v.home), away = g(v.away); ok = await save('PUT', `/api/admin/matches/${m}/periods/${n}`, { home, away, shootout: p && home === away ? p.shootout : null, known: p }, `${n}. třetina uložená: ${v.home}:${v.away}.`); editing = null; }
+  if (d.period) { const [m, n] = d.period.split(':'), p = match(+m).periods[n - 1] || null, g = (x) => (/^\d{1,2}$/.test(x) ? +x : null), home = g(v.home), away = g(v.away); ok = await save('PUT', `/api/admin/matches/${m}/periods/${n}`, { home, away, shootout: p && home === away ? p.shootout : null, known: p }, `${n}. poločas uložený: ${v.home}:${v.away}.`); editing = null; }
   else if (d.team) ok = await save('PUT', `/api/admin/teams/${d.team}`, v, 'Název uložený.');
   else if (d.order) ok = await save('PUT', `/api/admin/orders/${d.order}`, { ...v, notify: f.elements.notify.checked, version: S.lunch.orders.find((o) => o.team_id === +d.order).version ?? null }, 'Objednávka uložená.');
   else if (d.window) ok = await save('PUT', `/api/admin/lunch-windows/${d.window}`, v, 'Čas oběda uložený.');
@@ -321,8 +339,8 @@ $('logout').onclick = async () => { await call('POST', '/api/auth/logout').catch
 addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 
 async function enter() { await load(); const c = blockAt(M.blocks, now()); if (c?.match != null) openMatch = c.match; render(false); }
-// Druhý telefon: čerstvý stav po 10 s, ale nikdy pod rukama při psaní nebo rozdělaném posunu.
-setInterval(async () => { if (!auth || !M || dirty || busy || document.hidden || editing || order || lotOrder || end.mode || end.at || man.block || ['tymy', 'tipy', 'historie', 'obedy', 'posta', 'sponzori', 'stazeni', 'propozice', 'navstevnost'].includes(tab) || app.querySelector('[data-stadium]')?.closest('details').open || app.querySelector('[data-streams]')?.closest('details').open || /INPUT|SELECT/.test(document.activeElement?.tagName)) return; try { const rev = M.revision; await load(); if (!dirty && !busy && (rev !== M.revision || tab === 'rozpis')) render(); } catch { /* další pokus za 10 s */ } }, 10000);
+// Druhý telefon: čerstvý stav po 5 s, ale nikdy pod rukama při psaní nebo rozdělaném posunu.
+setInterval(async () => { if (!auth || !M || dirty || busy || document.hidden || editing || order || lotOrder || end.mode || end.at || man.block || ['tymy', 'tipy', 'historie', 'obedy', 'posta', 'sponzori', 'stazeni', 'propozice', 'navstevnost'].includes(tab) || app.querySelector('[data-stadium]')?.closest('details').open || app.querySelector('[data-streams]')?.closest('details').open || /INPUT|SELECT/.test(document.activeElement?.tagName)) return; try { const rev = M.revision, sc = JSON.stringify(S.scorer); await load(); if (!dirty && !busy && (rev !== M.revision || (tab === 'vysledky' && sc !== JSON.stringify(S.scorer)) || tab === 'rozpis')) render(); } catch { /* další pokus za 5 s */ } }, 5000);
 
 async function start() {
   $('testbar').hidden = !TEST; if (TEST) $('home').href = './?api=test';

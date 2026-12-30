@@ -18,7 +18,7 @@
 .foot .c{font:400 54px/1 Anton,Impact,sans-serif;color:#ffcf62;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vs{position:absolute;top:64px;left:0;right:0;bottom:92px;display:grid;grid-template-columns:330px 300px 330px;align-items:center}
 .vs .tm{text-align:center;padding:0 8px}.vs .tm img{width:300px;height:250px;object-fit:contain;display:block;margin:0 auto 10px}.vs .tm b{font-size:34px;display:block}.vs .tm small{font-size:20px;color:#a9d3ff}
-.sc{text-align:center}.sc .p{margin:10px 0}.sc .p small{display:block;font-size:21px;color:#a9d3ff}.sc .p b{font:400 86px/1.05 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}.sc .p i{display:block;font-style:normal;font-size:20px;color:#ffcf62}
+.sc{text-align:center}.sc .p{margin:10px 0}.sc .p small{display:block;font-size:21px;color:#a9d3ff}.sc .p b{font:400 86px/1.05 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}.sc .p em{font-style:normal;color:#ff6b5e}.sc .p i{display:block;font-style:normal;font-size:20px;color:#ffcf62}
 .mid{position:absolute;top:64px;left:0;right:0;bottom:92px;display:flex;align-items:center;justify-content:center;gap:44px;padding:14px 24px}
 .qr{background:#fff;padding:14px;border-radius:8px;width:384px;height:384px;flex:none}.qr svg{display:block;width:100%;height:100%}
 .big{font:400 64px/1.26 Anton,Impact,sans-serif;text-transform:uppercase}.big.y{color:#ffcf62}.sub{font-size:30px;margin-top:14px;color:#a9d3ff}
@@ -55,14 +55,14 @@ function foot(n, b) {
 const VIEW = {
   match(n, X) {
     const m = M.matches.find((x) => x.id === X.block.match), side = (id, l) => `<div class="tm">${img(id)}<b>${esc(team(id).name)}</b><small>${l}</small></div>`;
-    return `${bar(n, `Zápas č. ${m.id}`)}<div class="vs">${side(m.home, 'domácí')}<div class="sc">${[0, 1].map((i) => { const p = m.periods[i]; return `<div class="p"><small>${i + 1}. třetina</small><b>${p ? `${p.home}:${p.away}` : '– : –'}</b>${p && p.home === p.away ? `<i>${awaitsShootout(p) ? 'čeká na nájezdy' : `nájezdy: ${esc(team(m[p.shootout]).short)}`}</i>` : ''}</div>`; }).join('')}</div>${side(m.away, 'hosté')}</div>${foot(n, X.next)}`;
+    return `${bar(n, `Zápas č. ${m.id}`)}<div class="vs">${side(m.home, 'domácí')}<div class="sc">${[0, 1].map((i) => { const p = m.periods[i]; return `<div class="p"><small>${i + 1}. poločas${p?.live ? ' · <em>živě</em>' : ''}</small><b>${p ? `${p.home}:${p.away}` : '– : –'}</b>${p && !p.live && p.home === p.away ? `<i>${awaitsShootout(p) ? 'čeká na nájezdy' : `nájezdy: ${esc(team(m[p.shootout]).short)}`}</i>` : ''}</div>`; }).join('')}</div>${side(m.away, 'hosté')}</div>${foot(n, X.next)}`;
   },
   qr: (n, X) => `${bar(n, X.mode === 'ice' ? 'Úprava ledu' : 'Vítejte na turnaji')}<div class="mid"><div class="qr">${qr}</div><div><div class="big">Výsledky<br>živě v mobilu</div><div class="sub">Namiřte fotoaparát<br>telefonu na kód.</div><div class="sub" style="color:#fff;font-size:24px;overflow-wrap:anywhere">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div></div></div>${foot(n, X.next)}`,
   cross(n, X) {
     const cell = (a, b) => { if (a === b) return '<td class="x"></td>'; const m = M.matches.find((x) => [x.home, x.away].includes(a) && [x.home, x.away].includes(b)), B = M.blocks.find((x) => x.match === m.id), P = m.periods.map((p) => (m.home === a ? p : flipPeriod(p))); return `<td>${P.length ? P.map((p) => `${p.home}:${p.away}${p.home === p.away && p.shootout ? '<small> sn</small>' : ''}`).join('<br>') : `<small>${dayText(B.day).slice(0, 2)} ${toHHMM(B.from)}</small>`}</td>`; };
     return `${bar(n, X.mode === 'ice' ? 'Úprava ledu · křížová tabulka' : 'Křížová tabulka')}<div class="mid" style="padding:4px 14px"><table class="cr"><tr><th></th>${M.teams.map((t) => `<th>${img(t.id)}</th>`).join('')}</tr>${M.teams.map((t) => `<tr><th>${img(t.id)}</th>${M.teams.map((u) => cell(t.id, u.id)).join('')}</tr>`).join('')}</table></div>${foot(n, X.next)}`;
   },
-  table: (n, X) => `${bar(n, M.table.finished ? 'Konečné pořadí' : 'Průběžné pořadí')}<div class="mid" style="padding:4px 24px"><table class="tab"><tr><th>Poř.</th><th style="text-align:left">Tým</th><th>Třetiny</th><th>Skóre</th><th>Body</th></tr>${M.table.rows.map((r) => `<tr class="${M.table.started && r.rank === 1 ? 'r1' : ''}"><td>${M.table.started ? `${r.rank}.` : '–'}</td><td>${img(r.id)}${esc(team(r.id).name)}</td><td>${r.periods}</td><td>${r.goalsFor}:${r.goalsAgainst}</td><td>${r.points}</td></tr>`).join('')}</table></div>${foot(n, X.next)}`,
+  table: (n, X) => `${bar(n, M.table.finished ? 'Konečné pořadí' : 'Průběžné pořadí')}<div class="mid" style="padding:4px 24px"><table class="tab"><tr><th>Poř.</th><th style="text-align:left">Tým</th><th>Poločasy</th><th>Skóre</th><th>Body</th></tr>${M.table.rows.map((r) => `<tr class="${M.table.started && r.rank === 1 ? 'r1' : ''}"><td>${M.table.started ? `${r.rank}.` : '–'}</td><td>${img(r.id)}${esc(team(r.id).name)}</td><td>${r.periods}</td><td>${r.goalsFor}:${r.goalsAgainst}</td><td>${r.points}</td></tr>`).join('')}</table></div>${foot(n, X.next)}`,
   sponsor: (n, X, s) => `<div class="full"><img class="sp" src="${esc(api + s.sponsor.led)}" alt="${esc(s.sponsor.name)}"></div>`,
   evening: (n, X) => `${bar(n, 'Dnešní program skončil')}<div class="mid"><div style="text-align:center"><div class="big y">Pokračujeme<br>v neděli v ${toHHMM(X.next.from)}</div><div class="sub">V noci se mění čas. Platí letní čas.</div></div></div>${foot(n, X.next)}`,
   awards: (n) => `${bar(n, 'Turnaj 4. tříd')}<div class="mid"><div style="text-align:center"><div class="big y" style="font-size:92px">Vyhlášení<br>výsledků</div><div class="sub">Předání pohárů a medailí</div></div></div>${foot(n, null)}`,
@@ -73,7 +73,7 @@ function draw() {
   if (!M) return;
   let n = now(), X = stadiumMode(M, n), s;
   if (TEST) { const L = demo(); const d = L[((step % L.length) + L.length) % L.length]; n = d.now; X = stadiumMode(M, n); s = d.slide; } else s = slideAt(slides(M, X.mode), n.minute * 60);
-  const key = JSON.stringify([X.mode, X.block?.id, X.next?.id, X.next?.from, s.type, s.index, s.sponsor?.id, M.revision, step]), off = api && lastOk && Date.now() - lastOk > 30000;
+  const key = JSON.stringify([X.mode, X.block?.id, X.next?.id, X.next?.from, s.type, s.index, s.sponsor?.id, M.revision, step, X.mode === 'match' && M.matches.find((m) => m.id === X.block.match).periods]), off = api && lastOk && Date.now() - lastOk > 30000;
   if (key !== shown) { shown = key; box.innerHTML = VIEW[s.type](n, X, s) + '<div class="off" hidden></div>' + (TEST || API ? `<div class="tst">TEST</div>` : ''); }
   const c = box.querySelector('[data-clock]'), l = box.querySelector('[data-left]'), o = box.querySelector('.off');
   if (c) c.textContent = toHHMM(n.minute); if (l) l.textContent = left(n, X.next);
@@ -108,7 +108,7 @@ async function start() {
   } catch { setTimeout(start, 5000); return; }
   if (TEST) { const { rank } = await import('./shared/ranking.js'); M.matches[0].periods = [{ home: 3, away: 2, shootout: null }, { home: 2, away: 2, shootout: 'away' }]; M.matches[1].periods = [{ home: 1, away: 1, shootout: null }]; M.matches[2].periods = [{ home: 4, away: 0, shootout: null }, { home: 1, away: 5, shootout: null }]; M.table = rank(M.teams.map((t) => t.id), M.matches); }
   if (api) { try { fetch(`${api}/api/navsteva`, { method: 'POST', body: 'stadion' }).catch(() => {}); } catch { /* nevadí */ } }
-  await live(); draw(); setInterval(draw, 250); setInterval(live, 5000);
+  await live(); draw(); setInterval(draw, 250); setInterval(live, 2500);
   setInterval(() => { if (now().minute % 1440 > 240 && now().minute < 245 && Date.now() - T0 > 36e5) location.reload(); }, 60000); // jednou v noci čerstvý start
 }
 const key = (k) => { if (!TEST) return; if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) step++; else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) step--; else return; draw(); };

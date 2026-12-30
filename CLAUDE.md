@@ -20,10 +20,10 @@ Web turnaje HC Rytíři Vlašim, 27.–28. 3. 2027. Repozitář `marekfikejs-dee
 - `web/admin.html` – Admin. Test: `admin.html?api=test` a web `?api=test`. Ostrý web jede ze souborů v `data/`, dokud je `apiBase` v `config/web.json` prázdné.
 - Workflow `server.yml` – test se nasazuje sám po pushi, produkce jen ručně a po Markově souhlasu. `spravce.yml` – práva správce, jen ručně.
 - `shared/orders.js` – ceny, termíny a texty e-mailů. Termíny jsou text v pražském čase, porovnávají se přímo.
-- `tests/stare-udaje.test.js` – hlídá zbytky předchozích turnajů. Piš „třetina“, nikdy „poločas“.
+- `tests/stare-udaje.test.js` – hlídá zbytky předchozích turnajů. Piš „poločas“, nikdy „poločas“ (Marek 30. 12. 2026).
 
 ## Turnaj
-6 týmů, jedna skupina, 15 zápasů, celé hřiště. Vlašim je vždy domácí (vlevo, světlé dresy). Rozlosování je nové (Marek 29. 12. 2026): v sobotu 9:00 Vlašim – Milevsko, první zápasy ostatních podle dojezdu (Sparta, Veselí, Boleslav, Frýdlant), v neděli Vlašim začíná v 10:30 se Spartou. Platí `data/harmonogram.json` a `data/obedy.json`, ne původní PDF ani tabulky v zadání. Zápas = 2 třetiny po 20 min, každá je samostatný zápas: 2 / 1 / 0, vítěz nájezdů +1. Góly z nájezdů se do skóre nepočítají. Remíza bez vítěze nájezdů = „čeká na nájezdy“, zatím 1:1.
+6 týmů, jedna skupina, 15 zápasů, celé hřiště. Vlašim je vždy domácí (vlevo, světlé dresy). Rozlosování je nové (Marek 29. 12. 2026): v sobotu 9:00 Vlašim – Milevsko, první zápasy ostatních podle dojezdu (Sparta, Veselí, Boleslav, Frýdlant), v neděli Vlašim začíná v 10:30 se Spartou. Platí `data/harmonogram.json` a `data/obedy.json`, ne původní PDF ani tabulky v zadání. Zápas = 2 poločasy po 20 min, každý je samostatný zápas: 2 / 1 / 0, vítěz nájezdů +1. Góly z nájezdů se do skóre nepočítají. Remíza bez vítěze nájezdů = „čeká na nájezdy“, zatím 1:1.
 Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs, 605 088 308.
 
 ## Posuny programu (Marek 29. 12. 2026, udělat v etapě 3, stadion v etapě 5)
@@ -32,6 +32,12 @@ Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs
 - Posun platí vždy jen pro daný den, sobota nesmí pohnout nedělí. Proběhlé bloky a zahájené obědy se nemění.
 - Když se posouvá program, posouvají se i obědy, ale Admin se na to vždy nejdřív zeptá. Upozorní, když týmu zbude po obědě do zápasu méně než 50 minut.
 - Před potvrzením náhled starých a nových časů, dotčené týmy a kdo ten den ještě nehrál. Vrátit zpět a zápis do Historie. Web i stadion převezmou nové časy samy.
+
+## Časomíra (Marek 30. 12. 2026)
+- `web/casomira.html#kod`, pravidla `shared/scorer.js` (stejná v zařízení i na serveru), server `worker/src/scorer.js`. Odkaz vytvoří Marek v Adminu → Výsledky → Časomíra. Funguje jen v jednom zařízení, nový odkaz starý hned vypne.
+- Zapisovat jde jen zápas, který se má podle rozpisu hrát (otevře se 15 min před začátkem, řídí se posuny programu). Rozehraný jde dohrát ještě hodinu po plánovaném konci.
+- Časoměřič dává +1 a −1 jen v rozehraném poločase a zapisuje vítěze nájezdů. Uložený poločas a ukončený zápas mění jen Admin.
+- Rozehraný poločas (`live: true`) se do pořadí počítá hned po každém gólu. Bez internetu se zápisy schovají v zařízení a odešlou později, každý jen jednou.
 
 ## Změna počtu osob v ubytování (Marek 30. 12. 2026, pole a kontakty v etapě 3, žádosti s e-maily v etapě 4)
 - Marek v Adminu zadá k týmu e-mail kontaktní osoby a počty hráči / trenéři / rodiče. E-mail je jen v databázi, nikdy na webu ani v repozitáři.

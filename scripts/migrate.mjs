@@ -9,5 +9,5 @@ await c.connect();
 try {
   const exec = (sql, params) => c.query(sql, params);
   await migrate(exec); await seed(exec);
-  console.log('Stav:', (await c.query('SELECT (SELECT count(*)::int FROM team) AS tymy, (SELECT count(match_id)::int FROM block) AS zapasy, (SELECT count(*)::int FROM period) AS tretiny, (SELECT count(*)::int FROM admin_user) AS spravci')).rows[0]);
+  console.log('Stav:', (await c.query('SELECT (SELECT count(*)::int FROM team) AS tymy, (SELECT count(match_id)::int FROM block) AS zapasy, (SELECT count(*)::int FROM period) AS polocasy, (SELECT count(*)::int FROM admin_user) AS spravci')).rows[0]);
 } finally { await c.end(); }

@@ -145,30 +145,30 @@ export async function zapis(ctx) {
       const m = matchOf(M, b), t = [team(M, m.home), team(M, m.away)]; p.rect(12, y, 186, h - 2.5, { line: GREY, t: 0.3 }); p.rect(12, y, 23, h - 2.5, { fill: NAVY });
       p.text(toHHMM(b.from), 12, y + 12, { z: 16, f: 'h', c: WHITE, a: 'c', w: 23 }); p.text(`zápas č. ${m.id}`, 12, y + 18, { z: 7.5, c: WHITE, a: 'c', w: 23 });
       for (const i of [0, 1]) { p.fit(await D.image(ctx.logo(t[i], 'web'), 400), 37, y + 1.6 + i * 12.5, 14, 10); p.text(t[i].short, 53, y + 8.2 + i * 12.5, { z: 11, f: 'b', w: 30 }); }
-      [0, 1].forEach((k) => { const x = 85 + k * 41; p.line(x - 2, y, x - 2, y + h - 2.5, { c: GREY }); p.text(`${k + 1}. třetina`, x, y + 4, { z: 7.5, f: 'b' }); p.text('nájezdy', x + 20, y + 4, { z: 7, c: GREY }); for (const i of [0, 1]) { p.rect(x, y + 5.3 + i * 10.5, 15, 9.5, { line: NAVY, t: 0.4 }); p.rect(x + 22.5, y + 7.5 + i * 10.5, 5, 5, { line: GREY }); } });
+      [0, 1].forEach((k) => { const x = 85 + k * 41; p.line(x - 2, y, x - 2, y + h - 2.5, { c: GREY }); p.text(`${k + 1}. poločas`, x, y + 4, { z: 7.5, f: 'b' }); p.text('nájezdy', x + 20, y + 4, { z: 7, c: GREY }); for (const i of [0, 1]) { p.rect(x, y + 5.3 + i * 10.5, 15, 9.5, { line: NAVY, t: 0.4 }); p.rect(x + 22.5, y + 7.5 + i * 10.5, 5, 5, { line: GREY }); } });
       p.line(165, y, 165, y + h - 2.5, { c: GREY }); p.text('podpis domácí', 167, y + 4, { z: 7, c: GREY }); p.text('podpis hosté', 167, y + 16.5, { z: 7, c: GREY }); p.line(165, y + 13, 198, y + 13);
       y += h;
     }
     p.text('Remíza: 3 nájezdy, pak náhlá smrt. U vítěze nájezdů zaškrtni čtvereček. Góly z nájezdů se do skóre nepíšou.', 12, y + 3.5, { z: 8.5, f: 'b' });
   }
   const p = await sheet(D, ctx, A4L, 'Křížová tabulka', 3), y = await cross(D, ctx, p, 36, false);
-  p.text('Horní řádek 1. třetina, spodní 2. třetina, čtvereček = body. Výhra 2, remíza 1 (vítěz nájezdů +1), prohra 0. Skóre zapisuj z pohledu týmu v řádku.', 12, y + 5, { z: 8.5, f: 'b', w: 273 });
+  p.text('Horní řádek 1. poločas, spodní 2. poločas, čtvereček = body. Výhra 2, remíza 1 (vítěz nájezdů +1), prohra 0. Skóre zapisuj z pohledu týmu v řádku.', 12, y + 5, { z: 8.5, f: 'b', w: 273 });
   return D.done('Turnaj2017_rucni_zapis.pdf');
 }
 export async function vysledky(ctx) {
   const { M } = ctx, D = await open('Výsledky – Turnaj 4. tříd 2017'), p = await sheet(D, ctx, A4, M.table.finished ? 'Konečné výsledky' : 'Průběžné výsledky', 1); let y = 37;
-  const C = [['Poř.', 12, 16, 'c'], ['Tým', 28, 74], ['Třetin', 102, 15, 'c'], ['V', 117, 11, 'c'], ['R', 128, 11, 'c'], ['P', 139, 11, 'c'], ['Nájezdy', 150, 16, 'c'], ['Skóre', 166, 17, 'c'], ['Body', 183, 15, 'c']]; head(p, y, 6.5, C); y += 6.5;
+  const C = [['Poř.', 12, 16, 'c'], ['Tým', 28, 74], ['Poločasů', 102, 15, 'c'], ['V', 117, 11, 'c'], ['R', 128, 11, 'c'], ['P', 139, 11, 'c'], ['Nájezdy', 150, 16, 'c'], ['Skóre', 166, 17, 'c'], ['Body', 183, 15, 'c']]; head(p, y, 6.5, C); y += 6.5;
   for (const r of M.table.rows) {
     const c = M.table.finished ? { 1: '#ffe39a', 2: '#e3e9ef', 3: '#f3d3b5' }[r.rank] : null; if (c) p.rect(12, y, 186, 12, { fill: c });
     p.text(M.table.started ? `${r.rank}.` : '–', 12, y + 8.4, { z: 16, f: 'h', a: 'c', w: 16 }); p.fit(await D.image(ctx.logo(team(M, r.id), 'web'), 400), 29, y + 1.5, 13, 9); p.text(team(M, r.id).name, 45, y + 7.8, { z: 11, f: 'b', w: 56 });
     [r.periods, r.wins, r.draws, r.losses, r.shootoutWins, `${r.goalsFor}:${r.goalsAgainst}`, r.points].forEach((s, i) => p.text(s, C[i + 2][1], y + 7.8, { z: 11, f: i > 4 ? 'b' : 'r', a: 'c', w: C[i + 2][2] })); y += 12; p.line(12, y, 198, y);
   }
-  y += 8; p.text('VÝSLEDKY ZÁPASŮ', 12, y, { z: 14, f: 'h' }); y += 2; head(p, y, 6, [['Č.', 12, 10, 'c'], ['Kdy', 22, 26], ['Zápas', 48, 88], ['1. třetina', 136, 31, 'c'], ['2. třetina', 167, 31, 'c']]); y += 6;
+  y += 8; p.text('VÝSLEDKY ZÁPASŮ', 12, y, { z: 14, f: 'h' }); y += 2; head(p, y, 6, [['Č.', 12, 10, 'c'], ['Kdy', 22, 26], ['Zápas', 48, 88], ['1. poločas', 136, 31, 'c'], ['2. poločas', 167, 31, 'c']]); y += 6;
   for (const b of M.blocks.filter((x) => x.match != null)) {
     const m = matchOf(M, b); p.text(m.id, 12, y + 5, { z: 9, f: 'b', a: 'c', w: 10 }); p.text(`${dayText(b.day).slice(0, 2)} ${toHHMM(b.from)}`, 24, y + 5, { z: 9 }); p.text(`${team(M, m.home).name} – ${team(M, m.away).name}`, 50, y + 5, { z: 9, f: 'b', w: 85 });
     [0, 1].forEach((i) => { const q = m.periods[i]; p.text(q ? `${q.home}:${q.away}${q.shootout ? ` sn ${team(M, m[q.shootout]).code}` : ''}` : '–', 136 + i * 31, y + 5, { z: 10, f: 'b', a: 'c', w: 31 }); }); y += 7.3; p.line(12, y, 198, y);
   }
-  p.text('sn = vítěz nájezdů. Každá třetina se počítá jako samostatný zápas.', 12, y + 5, { z: 8.5, c: GREY });
+  p.text('sn = vítěz nájezdů. Každý poločas se počítá jako samostatný zápas.', 12, y + 5, { z: 8.5, c: GREY });
   await cross(D, ctx, await sheet(D, ctx, A4L, 'Křížová tabulka', 2), 38, true);
   return D.done('Turnaj2017_vysledky.pdf');
 }
@@ -198,7 +198,7 @@ export async function letak(ctx, two) {
     p.text('VÝSLEDKY ŽIVĚ V MOBILU', x + 8, 62, { z: 24, f: 'h', a: 'c', w: 132 });
     const n = Q.getModuleCount(), s = 84, c = s / n; for (let r = 0; r < n; r++) for (let a = 0, e; a < n; a = e + 1) { e = a; if (!Q.isDark(r, a)) continue; while (e + 1 < n && Q.isDark(r, e + 1)) e++; p.rect(x + 32 + a * c, 70 + r * c, (e - a + 1) * c + 0.02, c + 0.02, { fill: '#000000' }); }
     p.text(ctx.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), x + 6, 162, { z: 15, f: 'b', a: 'c', w: 136 });
-    ['Program a výsledky po třetinách', 'Křížová tabulka a průběžné pořadí', 'Časy obědů, ubytování a tipy v okolí'].forEach((t, i) => { p.circle(x + 32, 172.8 + i * 8, 1.3, { fill: BLUE }); p.text(t, x + 37, 174 + i * 8, { z: 12 }); });
+    ['Program a výsledky po poločasech', 'Křížová tabulka a průběžné pořadí', 'Časy obědů, ubytování a tipy v okolí'].forEach((t, i) => { p.circle(x + 32, 172.8 + i * 8, 1.3, { fill: BLUE }); p.text(t, x + 37, 174 + i * 8, { z: 12 }); });
     p.text('Namiř fotoaparát telefonu na kód.', x + 8, 203, { z: 10, c: GREY, a: 'c', w: 132 });
   };
   const p = D.page(two ? A4L : A5); draw(p, two ? 0.25 : 0); if (two) { draw(p, 148.75); p.line(148.5, 0, 148.5, 210, { c: '#999999', dash: [3, 2] }); }

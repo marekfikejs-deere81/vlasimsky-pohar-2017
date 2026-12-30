@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="icon" href="loga/web/VLA.png">
+<title>Časomíra · Turnaj 4. tříd</title>
+<style>
+@font-face{font-family:Anton;src:url(fonts/anton-latin.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Anton;src:url(fonts/anton-latin-ext.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02BA}
+*{box-sizing:border-box;touch-action:manipulation}html,body{height:100%}body{margin:0;background:#edf3f7;color:#152e48;font:17px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+header{background:#15244a;color:#fff;padding:10px max(14px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:4px solid #3d8fd1}
+h1{font:400 24px/1.15 Anton,Impact,sans-serif;text-transform:uppercase;margin:0}#net{font-size:14px;font-weight:700;text-align:right}#net.off{background:#ffcf62;color:#3b2600;border-radius:8px;padding:5px 9px}
+.testbar{background:#a85500;color:#fff;font-weight:700;font-size:14px;padding:5px 10px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.testbar[hidden]{display:none}.testbar select{font:inherit;min-height:34px;border-radius:7px;max-width:220px}
+main{flex:1;display:flex;flex-direction:column;gap:12px;width:100%;max-width:1000px;margin:0 auto;padding:12px 12px max(14px,env(safe-area-inset-bottom))}
+.info{text-align:center}.info b{font:400 24px/1.2 Anton,Impact,sans-serif;text-transform:uppercase;display:block}.info small,.muted{color:#557184;font-size:15px}
+.zive{display:inline-block;background:#c4281c;color:#fff;font:800 14px/1 system-ui,sans-serif;border-radius:6px;padding:5px 7px;vertical-align:3px}
+.duel{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;min-height:290px;max-height:620px}
+.tm{background:#fff;border:1px solid #d8e4ed;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.tm img{height:clamp(44px,10vh,110px);width:100%;object-fit:contain}.tm h2{font-size:clamp(17px,2.6vw,26px);line-height:1.2;margin:0;min-height:1.2em;display:flex;align-items:center}
+.g{font:400 clamp(80px,18vh,190px)/1 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums;color:#15244a;flex:1;display:flex;align-items:center}
+button{font:inherit;font-weight:700;min-height:52px;border:1px solid #b9cbd9;border-radius:12px;background:#fff;color:#143854;padding:8px 14px;cursor:pointer}button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid #52afe3;outline-offset:2px}.plus{width:100%;min-height:clamp(76px,13vh,130px);font-size:clamp(34px,6vh,54px);line-height:1;background:#0a7a5a;border-color:#0a7a5a;color:#fff}.plus:active{background:#065c43}
+.minus{width:100%;font-size:16px;color:#8c2b20;border-color:#e0b4af}.pri{background:#114b83;border-color:#114b83;color:#fff}.big{width:100%;min-height:68px;font-size:21px}
+.card{background:#fff;border:1px solid #d8e4ed;border-radius:16px;padding:18px;width:100%;max-width:560px;margin:auto;text-align:center}.card h2{font:400 26px/1.2 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 8px}.card p{margin:8px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 6px}.pair button{min-height:96px;font-size:19px}.pair img{display:block;height:44px;width:100%;object-fit:contain;margin-bottom:4px}
+.msg{background:#fdeae7;color:#93231a;border-radius:12px;padding:12px 14px;font-weight:600;display:flex;gap:10px;align-items:center;justify-content:space-between}.msg button{min-height:40px}
+.sum{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+dialog{border:0;border-radius:18px;padding:22px;max-width:min(92vw,460px);width:100%;color:inherit;text-align:center}dialog::backdrop{background:#0b1530b8}dialog h2{margin:0 0 6px;font-size:23px;line-height:1.25}dialog .row{display:grid;gap:10px;margin-top:18px}
+@media(max-width:480px){main{gap:8px;padding-top:8px}.tm{padding:8px;gap:4px}.tm img{height:44px}.tm h2{font-size:16px;min-height:2.4em}.g{font-size:80px}.plus{min-height:76px}.minus{min-height:46px}.big{min-height:60px}}
+@media(orientation:landscape) and (max-height:560px){header{padding-top:4px;padding-bottom:4px}main{gap:6px;padding-top:6px}.duel{min-height:210px}.tm{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px}.tm img{display:none}.tm h2{min-height:0;text-align:left;font-size:17px}.g{font-size:58px}.plus,.minus{grid-column:1/-1}.plus{min-height:64px}.minus{min-height:44px}.info b{font-size:19px}.big{min-height:52px;font-size:18px}}
+</style>
+</head>
+<body>
+<header><h1>Časomíra</h1><div id="net" role="status"></div></header>
+<div class="testbar" id="testbar" hidden><span>TEST</span><label>zkušební čas: <select id="tt"></select></label></div>
+<main id="app"><div class="card"><p>Načítání…</p></div></main>
+<dialog id="dlg"></dialog>
+<script type="module">
+import { connect, esc } from './shared/client.js';
+import { applyOp, waitsForShootout, matchClosed, opensAt } from './shared/scorer.js';
+import { toHHMM, dayText } from './shared/schedule.js';
+
+const $ = (id) => document.getElementById(id), app = $('app'), params = new URLSearchParams(location.search), TEST = params.get('api') === 'test', KEY = `t17_casomira${TEST ? '_test' : ''}`;
+let saved = true;
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem(KEY + k)) ?? d; } catch { return d; } };
+const put = (k, v) => { try { v == null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { saved = false; } };
+let device = get('', null), token = location.hash.slice(1), queue = get('_fronta', []).filter((o) => Date.now() - o.made < 216e5), server = get('_stav', null);
+let C = null, files = {}, msg = '', gone = false, online = true, sending = false, seq = 0, skip = '', tapped = { home: 0, away: 0 }, shown = '';
+
+const uid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128; const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };
+const deviceName = () => { const u = navigator.userAgent; return /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'telefon Android' : 'tablet Android') : 'počítač'; };
+// Čas podle serveru, zařízení může mít hodiny špatně. V testu stojí na zvoleném čase.
+const clock = () => ({ minute: server?.now ? server.now.minute + (TEST && params.get('cas') ? 0 : (Date.now() - server.at) / 60000) : 0, day: server?.now?.day });
+
+/** Zápas, který je teď na řadě, i se zápisy čekajícími na odeslání. */
+function current() {
+  if (!server) return null;
+  const run = (m) => { let x = m; for (const o of queue) if (o.match === m.id) { try { x = applyOp(x, o); } catch { /* server rozhodne a zařízení si načte skutečný stav */ } } return x; };
+  if (server.match) { const m = run(server.match); if (!matchClosed(m)) return m; }
+  const n = server.next, t = clock(); // bez internetu jde pokračovat dalším zápasem, když přišel jeho čas
+  if (n && n.day === t.day && t.minute >= opensAt(n)) { const m = run(n); if (!matchClosed(m)) return m; }
+  return null;
+}
+function accept(s) { server = { ...s, at: Date.now() }; put('_stav', server); }
+async function flush() {
+  if (sending || !queue.length || gone || !C) return;
+  sending = true;
+  while (queue.length && !gone) {
+    const { made, ...o } = queue[0];
+    try { const s = await C.call('POST', '/api/scorer', { ...o, age: Math.max(0, (Date.now() - made) / 1000) }); queue.shift(); put('_fronta', queue); accept(s); online = true; }
+    catch (e) {
+      if (e.status === 403) { gone = true; msg = e.message; }
+      else if ([400, 404, 409, 413, 422].includes(e.status)) { queue.shift(); put('_fronta', queue); msg = e.message; online = true; try { accept(await C.call('GET', '/api/scorer')); } catch { /* načte se při dalším dotazu */ } }
+      else { online = false; break; }
+    }
+    render();
+  }
+  sending = false; render();
+}
+function send(type, no, x = {}) { const m = current(); if (!m) return; seq++; queue.push({ id: uid(), type, match: m.id, no, ...x, made: Date.now() }); put('_fronta', queue); msg = ''; render(); flush(); }
+async function poll() {
+  if (!C || !device || gone || document.hidden) return;
+  if (queue.length) return flush();
+  const s0 = seq;
+  try { const s = await C.call('GET', '/api/scorer'); online = true; if (s0 === seq && !queue.length) accept(s); } catch (e) { if (e.status === 403) { gone = true; msg = e.message; } else online = false; }
+  render();
+}
+
+const logo = (t) => `<img alt="" src="${esc(t.upload ? C.api + t.upload : files[t.id] || `loga/web/${t.code}.png`)}">`;
+const sums = (m) => m.periods.map((p, i) => `${i + 1}. poločas ${p.home}:${p.away}${p.shootout ? `, nájezdy ${esc(m[p.shootout].short)}` : ''}`).join(' · ');
+const when = (m) => `${dayText(m.day)} v ${toHHMM(m.from)}`;
+function html() {
+  const err = msg ? `<div class="msg" role="alert"><span>${esc(msg)}</span>${gone ? '' : '<button data-a="ok">OK</button>'}</div>` : '';
+  if (gone) return `<div class="card"><h2>Přístup skončil</h2><p>${esc(msg)}</p>${queue.length ? `<p><b>Neodeslané zápisy: ${queue.length}.</b> Nahlas pořadateli aktuální skóre.</p>` : ''}</div>`;
+  if (!device) return token ? `${err}<div class="card"><h2>Časomíra turnaje</h2><p>Odkaz bude fungovat <b>jen v tomhle zařízení a prohlížeči</b>. Spusť ho až na iPadu nebo telefonu, který bude u časomíry.</p><p class="muted">Neotvírej ho v anonymním okně, po zavření by přístup zmizel.</p><button class="pri big" data-a="pair">Spustit časomíru</button></div>` : '<div class="card"><h2>Chybí odkaz</h2><p>Otevři odkaz nebo QR kód, který ti dal pořadatel.</p></div>';
+  if (!server) return `${err}<div class="card"><p>Načítání…</p></div>`;
+  const m = current();
+  if (!m) {
+    const n = server.next && server.next.id !== undefined && !queue.some((o) => o.match === server.next.id && o.type === 'end' && o.no === 2) ? server.next : null;
+    return `${err}<div class="card">${n ? `<h2>Teď se nezapisuje</h2><p>Další zápas:</p><p class="sum">${esc(n.home.name)} – ${esc(n.away.name)}</p><p>${when(n)}</p><p class="muted">Otevře se sám v ${toHHMM(opensAt(n))}.</p>` : '<h2>Všechno je zapsané</h2><p>Žádný další zápas na zápis nečeká.</p>'}</div>`;
+  }
+  const i = m.periods.findIndex((p) => p.live), head = (t, live) => `<div class="info"><b>${live ? '<span class="zive">ŽIVĚ</span> ' : ''}${t}</b><small>Zápas č. ${m.id} · ${toHHMM(m.from)}${m.periods.length > (live ? 1 : 0) ? ` · ${sums({ ...m, periods: m.periods.slice(0, live ? i : 2) })}` : ''}</small></div>`;
+  if (i >= 0) {
+    const p = m.periods[i], side = (k) => `<section class="tm">${logo(m[k])}<h2>${esc(m[k].name)}</h2><div class="g" aria-live="polite">${p[k]}</div><button class="plus" data-goal="${k}" aria-label="Gól ${esc(m[k].name)}">+1</button><button class="minus" data-undo="${k}" ${p[k] ? '' : 'disabled'} aria-label="Ubrat gól ${esc(m[k].name)}">−1 omyl</button></section>`;
+    return `${err}${head(`${i + 1}. poločas`, true)}<div class="duel">${side('home')}${side('away')}</div><button class="pri big" data-a="end">Ukončit ${i + 1}. poločas${i ? ' a zápas' : ''}</button>`;
+  }
+  const w = m.periods.findIndex((p, k) => waitsForShootout(p) && skip !== `${m.id}:${k}`);
+  if (w >= 0) return `${err}${head('Nájezdy')}<div class="card"><h2>${w + 1}. poločas skončil ${m.periods[w].home}:${m.periods[w].away}</h2><p>Kdo vyhrál nájezdy?</p><div class="pair">${['home', 'away'].map((k) => `<button data-win="${w}:${k}">${logo(m[k])}${esc(m[k].short)}</button>`).join('')}</div><button data-a="skip:${w}">Doplní pořadatel</button></div>`;
+  const no = m.periods.length + 1;
+  return `${err}${head(no === 1 ? 'Připraveno' : 'Přestávka')}<div class="card"><div class="pair" style="margin-top:0">${['home', 'away'].map((k) => `<div>${logo(m[k])}<b>${esc(m[k].name)}</b><br><small class="muted">${k === 'home' ? 'domácí' : 'hosté'}</small></div>`).join('')}</div><button class="pri big" data-a="start:${no}">Začít ${no}. poločas</button></div>`;
+}
+function render() {
+  const h = html(); if (h !== shown) { shown = h; app.innerHTML = h; }
+  const n = $('net'), off = !gone && device && (!online || queue.length > 2);
+  n.className = off ? 'off' : ''; n.textContent = gone || !device ? '' : !online ? `Bez internetu${queue.length ? `, čeká ${queue.length}` : ''}` : queue.length ? 'Odesílám…' : server ? 'Uloženo' : '';
+  if (!saved && !gone) n.textContent += ' (stránku nezavírej)';
+}
+function ask(title, text, yes) {
+  const d = $('dlg'); d.innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><button class="pri big" value="1">${yes}</button><button value="">Zpět</button></div>`; d.showModal();
+  return new Promise((r) => { d.onclick = (e) => { const b = e.target.closest('button'); if (b) { d.close(); r(Boolean(b.value)); } }; d.oncancel = () => r(false); });
+}
+app.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return; const { a, goal, undo, win } = b.dataset, m = current(), i = m?.periods.findIndex((p) => p.live);
+  if (goal || undo) { // dvojí klepnutí na totéž do 0,7 s je omyl, ne druhý gól
+    if (i < 0) return; const k = goal || undo, t = Date.now(); if (t - tapped[k] < 700) return; tapped[k] = t;
+    navigator.vibrate?.(30); send('goal', i + 1, { side: k, delta: goal ? 1 : -1 });
+  } else if (win) { const [w, k] = win.split(':'); if (await ask(`Nájezdy vyhrál tým ${esc(m[k].name)}?`, 'Po uložení to změní jen pořadatel.', 'Ano, uložit')) send('shootout', +w + 1, { winner: k }); }
+  else if (a === 'end') {
+    const p = m.periods[i];
+    if (await ask(`Ukončit ${i + 1}. poločas ${p.home}:${p.away}?`, `${esc(m.home.short)} – ${esc(m.away.short)}. Po uložení skóre změní jen pořadatel.`, 'Ano, ukončit')) { const q = current()?.periods[i]; if (q?.home === p.home && q.away === p.away) send('end', i + 1, { home: p.home, away: p.away }); else { msg = 'Skóre se mezitím změnilo. Zkontroluj ho a ukonči poločas znovu.'; render(); } }
+  } else if (a?.startsWith('start')) send('start', +a.slice(6));
+  else if (a?.startsWith('skip')) { const w = +a.slice(5); if (w === 1) { if (await ask('Uzavřít zápas bez nájezdů?', 'Vítěze nájezdů doplní pořadatel v Adminu.', 'Ano, uzavřít')) send('close', 2); } else { skip = `${m.id}:0`; render(); } }
+  else if (a === 'ok') { msg = ''; render(); }
+  else if (a === 'pair') {
+    b.disabled = true; const d = get('_novy', null) || [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, '0')).join(''); put('_novy', d); // po výpadku se párování zopakuje se stejným klíčem
+    try { const s = await C.call('POST', '/api/scorer/pair', { token, device: d, name: deviceName() }); device = d; put('', d); put('_novy', null); await link(); accept(s); msg = ''; history.replaceState(null, '', location.pathname + location.search); token = ''; awake(); } catch (x) { msg = x.message; shown = ''; }
+    render();
+  }
+});
+const link = async () => { C = await connect(device); };
+let wl = null; async function awake() { try { if (!wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock?.request('screen'); wl?.addEventListener('release', () => { wl = null; }); } } catch { wl = null; } }
+addEventListener('click', awake); document.addEventListener('visibilitychange', () => { awake(); poll(); }); addEventListener('online', poll);
+
+async function start() {
+  try {
+    await link(); const st = await fetch('data/public.json', { cache: 'no-cache' }).then((r) => r.json()); files = Object.fromEntries(st.teams.map((t) => [t.id, t.logo.web]));
+    if (TEST) { // v testu jde předstírat čas kteréhokoli zápasu
+      $('tt').innerHTML = `<option value="">skutečný</option>${st.blocks.filter((b) => b.match).map((b) => { const v = `${b.day}T${toHHMM(b.from)}`; return `<option value="${v}" ${v === params.get('cas') ? 'selected' : ''}>${dayText(b.day).slice(0, 2)} ${toHHMM(b.from)} · zápas č. ${b.match}</option>`; }).join('')}`;
+      $('tt').onchange = (e) => { const p = new URLSearchParams(location.search); e.target.value ? p.set('cas', e.target.value) : p.delete('cas'); put('_stav', null); location.search = p; };
+    }
+  } catch (e) { online = false; if (!C) { msg = e.message; render(); setTimeout(start, 4000); return; } }
+  // Nový odkaz v zařízení, které už jednou zapisovalo: zkusí se starý přístup, a když neplatí, nabídne se spárování.
+  if (device && token) { try { accept(await C.call('GET', '/api/scorer')); history.replaceState(null, '', location.pathname + location.search); token = ''; } catch (e) { if (e.status === 403) { device = null; server = null; put('', null); put('_stav', null); } } }
+  render(); awake(); poll(); setInterval(poll, 3000); setInterval(render, 5000);
+}
+start();
+</script>
+</body>
+</html>

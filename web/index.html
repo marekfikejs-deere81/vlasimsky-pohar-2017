@@ -48,6 +48,7 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:#fbfd
 .groupHead{margin:20px 0 2px}
 .groupHead small{display:block}
 .legend{display:block;margin:4px 0}
+.zive{display:inline-block;background:#c4281c;color:#fff;font-size:12px;font-weight:800;line-height:1;border-radius:5px;padding:4px 6px;vertical-align:2px;letter-spacing:.3px}.livescore{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin:6px 0}.livescore b:last-child{text-align:left}.livescore b:first-child{text-align:right}.livescore span{font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.pol b.on{color:#c4281c}
 .tienote{margin:8px 0;font-size:14px;line-height:1.4}
 .rowteam{display:inline-flex;align-items:center;gap:6px;text-align:left;line-height:1.15;vertical-align:middle}
 /* loga týmů: všude stejně vysoká (--h), šířka místa podle nejširšího loga (Frýdlant 1,46 : 1), aby názvy lícovaly */
@@ -269,13 +270,16 @@ const blockOf = (m) => M.blocks.find((b) => b.id === m.blockId);
 const logo = (t) => `<img class="tl" alt="" src="${esc(t.logo.web)}">`;
 const rowTeam = (id) => { const t = team(id); return `<span class="rowteam">${logo(t)}<span class="lbl">${t.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</span></span>`; };
 const vs = (m) => `${esc(team(m.home).name)} × ${esc(team(m.away).name)}`;
-const isLive = (m) => currentBlock()?.match === m.id && !matchFinished(m);
-const playing = (id) => { const m = match(currentBlock()?.match); return Boolean(m && isLive(m) && (m.home === id || m.away === id)); };
+// Živý zápas hlásí časomíra (rozehraný poločas). Bez ní se bere podle rozpisu.
+const scored = () => M.matches.find((m) => m.periods.some((p) => p.live)) || null;
+const isLive = (m) => { const s = scored(); return s ? s.id === m.id : currentBlock()?.match === m.id && !matchFinished(m); };
+const playing = (id) => M.matches.some((m) => (m.home === id || m.away === id) && isLive(m));
 const score = (p) => `${p.home}:${p.away}${p.shootout ? ' sn' : ''}`;
 function status(m) {
+  const k = m.periods.findIndex((p) => p.live); if (k >= 0) return `ŽIVĚ, ${k + 1}. poločas`;
   if (m.periods.some(awaitsShootout)) return 'Čeká na nájezdy';
   if (m.periods.length === 2) return 'Dohráno';
-  if (m.periods.length === 1) return isLive(m) ? '2. třetina se hraje' : 'Zapsána 1. třetina';
+  if (m.periods.length === 1) return isLive(m) ? 'Po 1. poločase' : 'Zapsán 1. poločas';
   return isLive(m) ? 'Hraje se podle rozpisu' : '';
 }
 function openMatch(id, rev) {
@@ -284,7 +288,7 @@ function openMatch(id, rev) {
   const dress = (t) => (t.id === m.home ? 'domácí, světlé dresy' : 'hosté, tmavé dresy');
   $('dlg').querySelector('article').innerHTML = `<h3>${esc(x.name)} × ${esc(y.name)}</h3>
     <p><small>Zápas č. ${m.id} · ${dayText(b.day)} · ${toHHMM(b.from)}–${toHHMM(b.to)}</small><br>${esc(x.lines.join(' '))}: ${dress(x)}<br>${esc(y.lines.join(' '))}: ${dress(y)}</p>
-    <table class="halves"><thead><tr><th>Třetina</th><th>Skóre</th><th>Body</th></tr></thead><tbody>${[0, 1].map((i) => `<tr><th>${i + 1}.</th>${ps[i] ? `<td>${score(ps[i])}</td><td>${periodPoints(ps[i]).join(':')}${awaitsShootout(ps[i]) ? '<br><small>čeká na nájezdy</small>' : ''}</td>` : '<td>—</td><td>—</td>'}</tr>`).join('')}</tbody></table>
+    <table class="halves"><thead><tr><th>Poločas</th><th>Skóre</th><th>Body</th></tr></thead><tbody>${[0, 1].map((i) => `<tr><th>${i + 1}.</th>${ps[i] ? `<td>${score(ps[i])}${ps[i].live ? ' <span class="zive">ŽIVĚ</span>' : ''}</td><td>${periodPoints(ps[i]).join(':')}${awaitsShootout(ps[i]) ? '<br><small>čeká na nájezdy</small>' : ''}</td>` : '<td>—</td><td>—</td>'}</tr>`).join('')}</tbody></table>
     ${ps.some((p) => p.shootout) ? '<p><small>sn = rozhodly nájezdy, vítěz má bod navíc</small></p>' : ''}`;
   $('dlg').showModal();
 }
@@ -295,6 +299,11 @@ function banner(f = null) {
   const n = now(), cur = blockAt(blocks, n), next = nextMatchBlock(blocks, n), last = M.blocks.at(-1);
   const dst = showDstNotice(M.tournament.days, n) ? `<p class="closed">${DST_NOTICE}</p>` : '';
   const nextText = next ? `<div><small>${cur ? 'Následuje' : compareTime(n, { day: M.blocks[0].day, minute: M.blocks[0].from }) < 0 ? 'První zápas' : 'Další zápas'}: ${next.day !== n.day ? `${dayText(next.day)} ` : ''}${toHHMM(next.from)}</small><b>${vs(match(next.match))}</b></div>` : '';
+  const L = scored();
+  if (L && (!f || inFilter(blockOf(L), f))) {
+    const after = M.blocks.slice(M.blocks.indexOf(blockOf(L)) + 1).find((b) => b.match && b.day === blockOf(L).day && inFilter(b, f));
+    return `${dst}<aside class="now"><strong><span class="zive">ŽIVĚ</span> ${L.periods.length}. poločas</strong><div class="livescore"><b>${esc(team(L.home).short)}</b><span aria-live="polite">${L.periods.at(-1).home}:${L.periods.at(-1).away}</span><b>${esc(team(L.away).short)}</b></div>${L.periods.length === 2 ? `<small>1. poločas ${score(L.periods[0])}</small>` : ''}${after ? `<div><small>Následuje: ${toHHMM(after.from)}</small><b>${vs(match(after.match))}</b></div>` : ''}</aside>`;
+  }
   if (cur) return `${dst}<aside class="now"><strong>${cur.match ? 'Právě na ledě' : esc(cur.title)}</strong><small>${toHHMM(cur.from)}–${toHHMM(cur.to)} · podle programu</small>${cur.match ? `<div><b>${vs(match(cur.match))}</b></div>` : ''}${nextText}</aside>`;
   if (compareTime(n, { day: last.day, minute: last.to }) >= 0) return '<aside class="now"><strong>Turnaj je u konce. Děkujeme všem týmům.</strong></aside>';
   return nextText ? `${dst}<aside class="now">${nextText}</aside>` : dst;
@@ -314,26 +323,26 @@ function matrix() {
     const ps = rev ? m.periods.map(flipPeriod) : m.periods, b = blockOf(m);
     const body = ps.length ? [0, 1].map((k) => `<span class="halfcell">${ps[k] ? `<strong>${ps[k].home}:${ps[k].away}</strong><small>${periodPoints(ps[k])[0]} b.${ps[k].shootout ? ' sn' : ''}</small>` : '<strong>—</strong><small>—</small>'}</span>`).join('')
       : `<span class="when"><span class="dtag">${dayShort(b.day)}</span><br>${toHHMM(b.from)}</span>`;
-    return `<td class="${ps.length ? 'done' : dayClass(b.day)}${isLive(m) ? ' live' : ''}"><button data-match="${m.id}" data-rev="${rev ? 1 : ''}" aria-label="${esc(team(i).name)} proti ${esc(team(j).name)}">${body}${isLive(m) ? '<em class="hraje">HRAJE</em>' : ''}</button></td>`;
+    return `<td class="${ps.length ? 'done' : dayClass(b.day)}${isLive(m) ? ' live' : ''}"><button data-match="${m.id}" data-rev="${rev ? 1 : ''}" aria-label="${esc(team(i).name)} proti ${esc(team(j).name)}">${body}${isLive(m) ? `<em class="hraje">${m.periods.some((p) => p.live) ? 'ŽIVĚ' : 'HRAJE'}</em>` : ''}</button></td>`;
   };
   return `<h3>Křížová tabulka</h3><div class="dlegend">${M.tournament.days.map((d) => `<span class="k ${dayClass(d)}"><span class="dtag">${dayShort(d)}</span> ${dayText(d).replace(/^\S+ /, '')}${d === now().day ? ' · <b>dnes</b>' : ''}</span>`).join('')}</div><div class="matrixScroll"><table class="matrix"><tr><th>Tým</th>${ids.map((i) => `<th><span title="${esc(team(i).name)}">${logo(team(i))}</span></th>`).join('')}</tr>
     ${ids.map((i) => `<tr><th scope="row">${rowTeam(i)}${sum(i)}</th>${ids.map((j) => cell(i, j)).join('')}</tr>`).join('')}</table></div>
-    <small class="legend">${T.started ? 'Nahoře 1. třetina, pod čarou 2. třetina, pod skóre body. První číslo patří týmu vlevo. sn = rozhodly nájezdy.' : 'Zatím den a čas zápasu. Po zápisu se tu ukáže skóre a body každé třetiny zvlášť.'}</small>`;
+    <small class="legend">${T.started ? 'Nahoře 1. poločas, pod čarou 2. poločas, pod skóre body. První číslo patří týmu vlevo. sn = rozhodly nájezdy.' : 'Zatím den a čas zápasu. Po zápisu se tu ukáže skóre a body každého poločasu zvlášť.'}</small>`;
 }
 function standings() {
   const T = M.table, v = (x) => (T.started ? x : '–');
   return `<h3>${T.finished ? 'Konečné pořadí' : 'Průběžné pořadí'}</h3><div class="matrixScroll"><table class="standings"><tr><th>Poř.</th><th>Tým</th><th class="n">Z</th><th class="n">V</th><th class="n">R</th><th class="n">P</th><th class="n">N</th><th>Skóre</th><th>Body</th></tr>
     ${T.rows.map((r) => `<tr${playing(r.id) ? ' class="live"' : ''}><td>${T.started ? `${r.rank}.` : '–'}</td><td>${rowTeam(r.id)}</td><td class="n">${r.periods}</td><td class="n">${v(r.wins)}</td><td class="n">${v(r.draws)}</td><td class="n">${v(r.losses)}</td><td class="n">${v(r.shootoutWins)}</td><td>${T.started ? `${r.goalsFor}:${r.goalsAgainst}` : '–'}</td><td><b>${v(r.points)}</b></td></tr>`).join('')}</table></div>
     ${tieNotes(T, (id) => team(id).short).map((t) => `<p class="tienote">${esc(t)}</p>`).join('')}
-    <small class="legend">Z = odehrané třetiny (každý tým 10), V / R / P = výhry, remízy a prohry, N = vyhrané nájezdy. Výhra 2 b., remíza 1 b., vyhrané nájezdy +1 b.</small>`;
+    <small class="legend">Z = odehrané poločasy (každý tým 10), V / R / P = výhry, remízy a prohry, N = vyhrané nájezdy. Výhra 2 b., remíza 1 b., vyhrané nájezdy +1 b.</small>`;
 }
 // Zápasy každého týmu: čas, domácí/hosté, soupeř. Klepnutí otevře detail zápasu.
 function teamOverview() {
-  const days = M.tournament.days, cur = currentBlock();
+  const days = M.tournament.days;
   const list = (t, d) => M.blocks.filter((b) => b.day === d && b.match && inFilter(b, t)).map((b, i, all) => {
     const pause = i ? `<div class="pause">pauza ${durationText(b.from - all[i - 1].to)}</div>` : '';
     const m = match(b.match), home = m.home === t.id, opp = team(home ? m.away : m.home);
-    return `${pause}<button data-match="${m.id}" data-rev="${home ? '' : 1}" class="${b === cur && isLive(m) ? 'live' : ''}" aria-label="${toHHMM(b.from)} ${home ? 'domácí' : 'hosté'} proti ${esc(opp.name)}"><b>${toHHMM(b.from)}</b><i class="${home ? 'dh-d' : 'dh-h'}">${home ? 'D' : 'H'}</i><span>${esc(opp.short)}</span></button>`;
+    return `${pause}<button data-match="${m.id}" data-rev="${home ? '' : 1}" class="${isLive(m) ? 'live' : ''}" aria-label="${toHHMM(b.from)} ${home ? 'domácí' : 'hosté'} proti ${esc(opp.name)}"><b>${toHHMM(b.from)}</b><i class="${home ? 'dh-d' : 'dh-h'}">${home ? 'D' : 'H'}</i><span>${esc(opp.short)}</span></button>`;
   }).join('');
   return `<h3>Přehled podle týmů</h3>${M.teams.map((t) => `<div class="tov"><div class="tovname">${logo(t)}<b>${esc(t.name)}</b></div><div class="tovdays">${days.map((d) => `<div class="${dayClass(d)}"><small class="dtag">${dayShort(d)}</small>${list(t, d)}</div>`).join('')}</div></div>`).join('')}
     <small class="legend"><i class="dh-d">D</i> domácí, světlé dresy · <i class="dh-h">H</i> hosté, tmavé dresy<br>Pauza = od konce zápasu do začátku dalšího.</small>`;
@@ -350,7 +359,7 @@ function streamUrl(m, ended) {
   return /^https:\/\//.test(url) ? url : '';
 }
 function streamBtn(m) {
-  const b = blockOf(m), n = now(), live = currentBlock()?.match === m.id, ended = compareTime(n, { day: b.day, minute: b.to }) >= 0;
+  const b = blockOf(m), n = now(), live = m.periods.some((p) => p.live) || currentBlock()?.match === m.id, ended = compareTime(n, { day: b.day, minute: b.to }) >= 0;
   const url = streamUrl(m, ended); if (!url) return '';
   const [cls, label, icon] = live ? [' live', 'LIVE', 'prenos-ikona'] : ended ? [' rec', 'ZÁZNAM', 'prenos-ikona'] : ['', 'PŘENOS', 'prenos-ikona-seda'];
   return `<a class="stv${cls}" href="${esc(url)}" target="_blank" rel="noopener" aria-label="${label} zápasu na CzechIceHockey.tv"><img src="loga/${icon}.png" alt=""><span class="lbl">${label}</span>${live ? '<span class="dot" aria-hidden="true"></span>' : ''}</a>`;
@@ -358,7 +367,7 @@ function streamBtn(m) {
 function fixture(m) {
   const side = (id, d) => `<div class="side">${logo(team(id))}<span>${esc(team(id).name)}<small class="dres">${d}</small></span></div>`;
   return `<div class="fixture${isLive(m) ? ' live' : ''}" data-match="${m.id}" role="button" tabindex="0"><small>Zápas č. ${m.id}${status(m) ? ` · ${status(m)}` : ''}</small>
-    <div class="trow"><div class="teams">${side(m.home, 'domácí · světlé dresy')}${side(m.away, 'hosté · tmavé dresy')}</div>${m.periods.length ? `<div class="pol">${m.periods.map((p) => `<b>${score(p)}</b>`).join('<i></i>')}</div>` : '<span></span>'}${streamBtn(m)}</div></div>`;
+    <div class="trow"><div class="teams">${side(m.home, 'domácí · světlé dresy')}${side(m.away, 'hosté · tmavé dresy')}</div>${m.periods.length ? `<div class="pol">${m.periods.map((p) => `<b${p.live ? ' class="on"' : ''}>${score(p)}</b>`).join('<i></i>')}</div>` : '<span></span>'}${streamBtn(m)}</div></div>`;
 }
 // Vybraný klub: nejvýš jeden a jen do zavření nebo obnovení stránky. Nové načtení ukáže vždy všechny kluby (Marek 29. 12. 2026).
 const byCode = (c) => M.teams.find((t) => t.code === String(c || '').toUpperCase()) || null;
@@ -532,7 +541,7 @@ async function live() {
 }
 async function refresh() { if (!api || document.hidden) return; const was = offline; if ((await live() || was !== offline) && !document.querySelector('dialog[open]')) render(); }
 document.addEventListener('visibilitychange', refresh);
-setInterval(() => { if (M?.tournament.days.includes(now().day)) refresh(); }, 5000);
+setInterval(() => { if (M && (TEST || scored() || M.tournament.days.includes(now().day))) refresh(); }, 4000);
 
 async function start() {
   try {

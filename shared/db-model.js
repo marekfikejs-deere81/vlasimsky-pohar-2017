@@ -7,7 +7,7 @@ export const QUERIES = {
   teams: 'SELECT id, code, short, name, line1, line2 FROM team ORDER BY id',
   logos: 'SELECT team_id, variant, version FROM team_logo',
   blocks: `SELECT id, to_char(day, 'YYYY-MM-DD') AS day, start_min, end_min, kind, title, match_id, home_team, away_team FROM block ORDER BY day, start_min`,
-  periods: 'SELECT match_id, no, home_goals, away_goals, shootout FROM period ORDER BY match_id, no',
+  periods: 'SELECT match_id, no, home_goals, away_goals, shootout, live FROM period ORDER BY match_id, no',
   lots: 'SELECT team_id, position FROM lot',
   lunches: `SELECT id, to_char(day, 'YYYY-MM-DD') AS day, start_min, end_min, teams FROM lunch_window ORDER BY day, start_min`,
   // Veřejný dotaz: kontaktní e-mail týmu se nečte vůbec, supervizor jen se souhlasem.
@@ -32,7 +32,7 @@ export async function loadRaw(q) {
 export function modelFromDb(raw, { tournament, streams, teamFiles }) {
   const code = Object.fromEntries(raw.teams.map((t) => [t.id, t.code])), T = raw.tournament[0];
   const results = {};
-  for (const p of raw.periods) (results[p.match_id] ||= []).push({ home: p.home_goals, away: p.away_goals, shootout: p.shootout });
+  for (const p of raw.periods) (results[p.match_id] ||= []).push({ home: p.home_goals, away: p.away_goals, shootout: p.shootout, ...(p.live ? { live: true } : {}) });
   const L = raw.lunchSetting[0], [d1, d2] = tournament.days;
   const tour = { ...tournament, lunch: { ...tournament.lunch, price: L.price, menu: { [d1]: L.menu_sat, [d2]: L.menu_sun }, opensAt: L.opens_at, closesAt: L.closes_at } };
   const stays = { _ukazka: false };

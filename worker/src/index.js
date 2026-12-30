@@ -11,6 +11,7 @@ import * as A from './actions.js';
 import * as L from './lunch.js';
 import * as P from './people.js';
 import * as E from './extras.js';
+import * as C from './scorer.js';
 import { processOutbox, mailStatus, retryMail } from './mail.js';
 import { startOAuth, finishOAuth, gmailSend } from './gmail.js';
 import { lunchPdf } from './pdf.js';
@@ -57,7 +58,7 @@ function nowOf(request, env) {
 // Stovky telefonů se neptají databáze každý zvlášť. V den turnaje 2 s (web se ptá po 5 s), jinak 20 s.
 let cache = null;
 async function publicData(env, fresh) {
-  const ttl = tournament.days.includes(pragueParts(new Date()).day) ? 2000 : 20000, at = Date.now();
+  const ttl = env.ENVIRONMENT === 'test' || tournament.days.includes(pragueParts(new Date()).day) ? 2000 : 20000, at = Date.now();
   if (!fresh && cache && at - cache.at < ttl) return cache;
   const text = JSON.stringify(modelFromDb(await loadRaw(reader(env)), statics));
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -86,7 +87,7 @@ async function guarded(request, env, ctx, fn) {
 }
 
 const ADMIN = [
-  ['GET', /^\/state$/, async ({ q, now }) => ({ stays: await A.adminStays(q), undo: await A.undoInfo(q, now), requests: await P.adminRequests(q), lunch: await L.adminOrders(q) })],
+  ['GET', /^\/state$/, async ({ q, now }) => ({ stays: await A.adminStays(q), undo: await A.undoInfo(q, now), requests: await P.adminRequests(q), scorer: await C.adminInfo(q), lunch: await L.adminOrders(q) })],
   ['GET', /^\/audit$/, async ({ q }) => ({ rows: await A.auditLog(q) })],
   ['GET', /^\/mail$/, ({ q, env }) => mailStatus(q, env)],
   ['POST', /^\/mail\/test$/, async ({ q, who }) => { await L.enqueue(q, 'test', `test:${Date.now()}`, who, null, { subject: 'Zkušební e-mail – Turnaj 4. tříd', body: 'Odesílání pošty z webu turnaje funguje.' }); return { ok: true }; }],
@@ -101,6 +102,9 @@ const ADMIN = [
   ['POST', /^\/requests\/(\d+)$/, ({ q, m, b, who }) => P.decide(q, +m[1], b, who, statics)],
   ['PUT', /^\/matches\/(\d+)\/periods\/([12])$/, ({ q, m, b, who }) => A.savePeriod(q, +m[1], +m[2], b, who)],
   ['DELETE', /^\/matches\/(\d+)\/periods\/([12])$/, ({ q, m, who }) => A.deletePeriod(q, +m[1], +m[2], who)],
+  ['POST', /^\/scorer$/, ({ q, who }) => C.newLink(q, who)],
+  ['DELETE', /^\/scorer$/, ({ q, who }) => C.revoke(q, who)],
+  ['POST', /^\/scorer\/return\/(\d+)$/, ({ q, m, who, now }) => C.giveBack(q, +m[1], who, now)],
   ['PUT', /^\/order$/, ({ q, b, who }) => A.setManualOrder(q, b, who)],
   ['PUT', /^\/lots$/, ({ q, b, who }) => A.setLots(q, b, who)],
   ['DELETE', /^\/lots$/, ({ q, who }) => A.clearLots(q, who)],
@@ -168,6 +172,12 @@ async function handle(request, env, ctx) {
     if (what === 'signup-owner') return json(request, env, await signUpOwner(e, reader(env), b));
     if (what === 'password-reset/request') return json(request, env, await requestPasswordReset(e, b));
     if (what === 'password-reset') return json(request, env, await resetPassword(e, b));
+  }
+  if (method === 'POST' && p === '/api/scorer/pair') { const b = await body(request); return json(request, env, await guarded(request, env, ctx, () => withClient(env, ctx, (q) => C.pair(q, b, nowOf(request, env))))); }
+  if (p === '/api/scorer') {
+    const device = request.headers.get('X-Order-Token');
+    if (method === 'GET') return json(request, env, await withClient(env, ctx, (q) => C.state(q, device, nowOf(request, env))));
+    if (method === 'POST') { const b = await body(request), r = await withClient(env, ctx, (q) => C.op(q, device, b, nowOf(request, env))); cache = null; return json(request, env, r); }
   }
   if (p === '/api/order') {
     const token = request.headers.get('X-Order-Token'), now = nowOf(request, env);

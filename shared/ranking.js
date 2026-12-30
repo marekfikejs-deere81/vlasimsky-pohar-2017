@@ -1,5 +1,6 @@
 // Jediná implementace bodování a pořadí. Čisté funkce bez závislostí.
-// Třetina = { home, away, shootout: 'home' | 'away' | null }. V poli jsou jen ZAPSANÉ třetiny (nezapsaná není 0:0).
+// Poločas = { home, away, shootout: 'home' | 'away' | null }. V poli jsou jen ZAPSANÉ poločasy (nezapsaný není 0:0).
+// Rozehraný poločas má navíc live: true a do pořadí se počítá hned po každém gólu (Marek 30. 12. 2026).
 
 /** Kritéria při rovnosti bodů. Z tohoto pole bere pořadí výpočet i text propozic (web i PDF). Schválil Marek 29. 12. 2026. */
 export const TIE_CRITERIA = [
@@ -10,16 +11,16 @@ export const TIE_CRITERIA = [
 ];
 export const LOT_TEXT = 'los pořadatele';
 
-/** Body [domácí, hosté] za třetinu: výhra 2:0, remíza 1:1, po nájezdech 2:1. */
+/** Body [domácí, hosté] za poločas: výhra 2:0, remíza 1:1, po nájezdech 2:1. */
 export function periodPoints(p) {
   if (p.home !== p.away) return p.home > p.away ? [2, 0] : [0, 2];
   return [1 + (p.shootout === 'home' ? 1 : 0), 1 + (p.shootout === 'away' ? 1 : 0)];
 }
-/** Remíza bez zapsaného vítěze nájezdů. */
-export const awaitsShootout = (p) => p.home === p.away && !p.shootout;
-/** Zápas je uzavřený: obě třetiny zapsané a nájezdy rozhodnuté. */
-export const matchFinished = (m) => m.periods.length === 2 && !m.periods.some(awaitsShootout);
-export const flipPeriod = (p) => ({ home: p.away, away: p.home, shootout: p.shootout === 'home' ? 'away' : p.shootout === 'away' ? 'home' : null });
+/** Remíza bez zapsaného vítěze nájezdů. Rozehraný poločas (live) na nájezdy ještě nečeká. */
+export const awaitsShootout = (p) => !p.live && p.home === p.away && !p.shootout;
+/** Zápas je uzavřený: oba poločasy zapsané a nájezdy rozhodnuté. */
+export const matchFinished = (m) => m.periods.length === 2 && !m.periods.some((p) => p.live || awaitsShootout(p));
+export const flipPeriod = (p) => ({ home: p.away, away: p.home, shootout: p.shootout === 'home' ? 'away' : p.shootout === 'away' ? 'home' : null, ...(p.live ? { live: true } : {}) });
 
 /** Statistiky týmů `ids` ze zápasů, kde jsou oba soupeři v `ids`. */
 export function stats(ids, matches) {

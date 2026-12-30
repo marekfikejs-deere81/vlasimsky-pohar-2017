@@ -7,7 +7,7 @@ const p = (home, away, shootout = null) => ({ home, away, shootout });
 const g = (home, away, ...periods) => ({ home, away, periods });
 const order = (r) => r.rows.map((x) => `${x.rank}${x.id}`).join(' ');
 
-test('Body třetiny: 2:0, nájezdy 2:1, bez nájezdů 1:1 a čeká', () => {
+test('Body poločasu: 2:0, nájezdy 2:1, bez nájezdů 1:1 a čeká', () => {
   assert.deepEqual(periodPoints(p(3, 1)), [2, 0]);
   assert.deepEqual(periodPoints(p(2, 2, 'home')), [2, 1]);
   assert.deepEqual(periodPoints(p(2, 2, 'away')), [1, 2]);
@@ -15,7 +15,7 @@ test('Body třetiny: 2:0, nájezdy 2:1, bez nájezdů 1:1 a čeká', () => {
   assert.equal(awaitsShootout(p(2, 2)), true);
   assert.equal(awaitsShootout(p(2, 2, 'home')), false);
 });
-test('Nájezdy nejdou do skóre, nezapsaná třetina není 0:0', () => {
+test('Nájezdy nejdou do skóre, nezapsaný poločas není 0:0', () => {
   const r = rank(['A', 'B'], [g('A', 'B', p(2, 2, 'home'))]);
   assert.deepEqual([r.rows[0].id, r.rows[0].goalsFor, r.rows[0].periods, r.rows[0].draws, r.rows[0].shootoutWins, r.rows[0].points], ['A', 2, 1, 1, 1, 2]);
   assert.equal(r.finished, false);
@@ -23,7 +23,7 @@ test('Nájezdy nejdou do skóre, nezapsaná třetina není 0:0', () => {
   assert.equal(rank(['A', 'B'], [g('A', 'B', p(1, 0), p(1, 1, 'away'))]).finished, true);
 });
 test('Shoda dvou: vzájemné body, včetně bodu z nájezdů, mají přednost před skóre', () => {
-  // A i B mají 4 body; vzájemná třetina 1:1, nájezdy vyhrál B. A má lepší celkové skóre.
+  // A i B mají 4 body; vzájemný poločas 1:1, nájezdy vyhrál B. A má lepší celkové skóre.
   const r = rank(['A', 'B', 'C'], [g('A', 'B', p(1, 1, 'away')), g('A', 'C', p(9, 0), p(1, 1)), g('B', 'C', p(1, 0), p(0, 1))]);
   assert.deepEqual(r.rows.filter((x) => x.id !== 'C').map((x) => [x.id, x.points]), [['B', 4], ['A', 4]]);
 });

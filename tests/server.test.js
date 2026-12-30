@@ -16,6 +16,7 @@ import { MailError } from '../worker/src/gmail.js';
 import { lunchPdf } from '../worker/src/pdf.js';
 import { orderState, totalPrice, stampNow, deadlineText } from '../shared/orders.js';
 import * as A from '../worker/src/actions.js';
+import * as C from '../worker/src/scorer.js';
 
 const file = (f) => JSON.parse(readFileSync(`data/${f}.json`, 'utf8'));
 const statics = { tournament: file('turnaj'), streams: file('prenosy'), teamFiles: file('tymy'), url: 'https://example.com/' };
@@ -45,7 +46,7 @@ test('Server nesmí přidat správce ani mazat historii', async () => {
   await assert.rejects(q('DELETE FROM audit_log'), /permission denied/);
   await assert.rejects(q('DELETE FROM block'), /permission denied/);
 });
-test('Výsledky: třetiny, nájezdy, pojistky', async () => {
+test('Výsledky: poločasy, nájezdy, pojistky', async () => {
   await assert.rejects(A.savePeriod(q, 1, 2, { home: 1, away: 0 }, who), /Nejdřív zapiš 1/);
   await A.savePeriod(q, 1, 1, { home: 3, away: 3 }, who);
   let m = (await model()).matches.find((x) => x.id === 1);
@@ -56,7 +57,7 @@ test('Výsledky: třetiny, nájezdy, pojistky', async () => {
   await assert.rejects(A.savePeriod(q, 1, 2, { home: -1, away: 3 }, who), /0–99/);
   await A.savePeriod(q, 1, 2, { home: 0, away: 2, known: null }, who);
   const T = (await model()).table.rows; assert.equal(T[0].id, 2); assert.equal(T[0].points, 4); assert.equal(T.find((r) => r.id === 1).points, 1);
-  await assert.rejects(A.deletePeriod(q, 1, 1, who), /2\. třetinu/);
+  await assert.rejects(A.deletePeriod(q, 1, 1, who), /2\. poločas/);
   await A.deletePeriod(q, 1, 2, who); await A.deletePeriod(q, 1, 1, who);
   assert.equal((await model()).table.started, false);
 });
@@ -240,4 +241,64 @@ test('Sponzoři, délky snímků, přenosy, propozice, návštěvnost', async ()
   await E.setStreams(q, { vychozi: 'https://example.com/a', zapasy_3: 'https://example.com/3' }, who); assert.equal((await model()).streams.zapasy[3], 'https://example.com/3');
   await assert.rejects(E.savePropozice(q, enc('nic'), who), /není PDF/); await E.savePropozice(q, enc('%PDF-1.7'), who); assert.match((await model()).propozice, /propozice\.pdf\?v=/); await E.resetPropozice(q, who); assert.equal((await model()).propozice, null);
   await E.countVisit(q, SO, 'qr'); await E.countVisit(q, SO, 'qr'); assert.equal((await E.visits(q))[0].n, 2);
+});
+
+test('Časomíra: odkaz pro jedno zařízení, živé góly, zamčené poločasy a zápasy', async () => {
+  await fresh();
+  const A1 = 'a'.repeat(32), B1 = 'b'.repeat(32); let n = 0, now = { day: SO, minute: hm('8:50') };
+  const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+  const { token } = await C.newLink(q, who);
+  await assert.rejects(C.state(q, A1, now), /nemá přístup/);
+  await assert.rejects(C.pair(q, { token: 'zzzzzzzzzzzz', device: A1 }, now), /neplatí/);
+  assert.equal((await C.pair(q, { token, device: A1, name: 'iPad' }, now)).match.id, 1);
+  assert.equal((await C.pair(q, { token, device: A1 }, now)).match.id, 1, 'stejné zařízení smí znovu');
+  await assert.rejects(C.pair(q, { token, device: B1 }, now), /jiné zařízení/);
+  const o = (type, match, no, x = {}) => C.op(q, A1, { id: id(), type, match, no, ...x }, now);
+  await assert.rejects(o('goal', 1, 1, { side: 'home', delta: 1 }), /není rozehraný/);
+  await assert.rejects(o('start', 2, 1), /uzavřený/, 'jiný než aktuální zápas');
+  await assert.rejects(o('start', 1, 2), /1\. poločas/);
+  await o('start', 1, 1);
+  const g = { id: id(), type: 'goal', match: 1, no: 1, side: 'home', delta: 1 };
+  await C.op(q, A1, g, now); await C.op(q, A1, g, now);
+  let M = await model(), m = M.matches.find((x) => x.id === 1);
+  assert.deepEqual(m.periods, [{ home: 1, away: 0, shootout: null, live: true }], 'opakované odeslání gól nepřidá');
+  assert.equal(M.table.rows[0].id, 1); assert.equal(M.table.rows[0].points, 2, 'pořadí se počítá hned');
+  await o('goal', 1, 1, { side: 'away', delta: 1 }); await o('goal', 1, 1, { side: 'home', delta: -1 }); await o('goal', 1, 1, { side: 'home', delta: -1 });
+  await assert.rejects(o('end', 1, 1, { home: 1, away: 1 }), /upravil pořadatel na 0:1/);
+  // Oprava v Adminu rozehraný poločas neukončí.
+  await A.savePeriod(q, 1, 1, { home: 1, away: 1, known: { home: 0, away: 1 } }, who);
+  assert.equal((await model()).matches[0].periods[0].live, true);
+  await assert.rejects(A.savePeriod(q, 1, 1, { home: 1, away: 1, shootout: 'home' }, who), /po ukončení/);
+  await assert.rejects(o('shootout', 1, 1, { winner: 'home' }), /Nájezdy/);
+  await o('end', 1, 1, { home: 1, away: 1 });
+  await assert.rejects(o('goal', 1, 1, { side: 'home', delta: 1 }), /uložený/);
+  await o('shootout', 1, 1, { winner: 'away' });
+  await assert.rejects(o('shootout', 1, 1, { winner: 'home' }), /nejdou/);
+  await o('start', 1, 2); await o('goal', 1, 2, { side: 'home', delta: 1 });
+  let v = await o('end', 1, 2, { home: 1, away: 0 }); assert.equal(v.match, null, 'další zápas ještě nemá čas'); assert.equal(v.next.id, 2);
+  await assert.rejects(o('start', 2, 1), /podle rozpisu/);
+  now.minute = hm('10:00'); assert.equal((await C.state(q, A1, now)).match.id, 2, '15 minut před začátkem jde otevřít');
+  await assert.rejects(o('goal', 1, 2, { side: 'home', delta: 1 }), /uzavřený/);
+  // Admin smaže poločas a vrátí zápas časomíře; bez vrácení se k němu zařízení nedostane.
+  await A.deletePeriod(q, 1, 2, who); assert.equal((await C.state(q, A1, now)).match.id, 2);
+  await C.giveBack(q, 1, who, now); assert.equal((await C.state(q, A1, now)).match.id, 1);
+  await o('start', 1, 2); await o('end', 1, 2, { home: 0, away: 0 });
+  assert.equal((await C.state(q, A1, now)).match.id, 1, 'čeká na nájezdy'); assert.equal((await o('close', 1, 2)).match.id, 2);
+  await A.savePeriod(q, 1, 2, { home: 0, away: 0, shootout: 'home' }, who);
+  await assert.rejects(C.giveBack(q, 1, who, now), /kompletní/); assert.deepEqual((await C.adminInfo(q)).done, [1], 'neúspěch nic nezmění');
+  // Zápis z výpadku internetu platí časem klepnutí, ne odeslání.
+  now.minute = hm('12:20'); await assert.rejects(o('start', 2, 1), /podle rozpisu/); await o('start', 2, 1, { age: 7200 }); await A.deletePeriod(q, 2, 1, who); now.minute = hm('10:20');
+  // Pořadatel ukončí poločas za časomíru.
+  await o('start', 2, 1); await A.savePeriod(q, 2, 1, { home: 0, away: 0, finish: true }, who);
+  assert.equal((await model()).matches.find((x) => x.id === 2).periods[0].live, undefined);
+  // Nový odkaz vypne staré zařízení, zápisy zůstanou.
+  const next = await C.newLink(q, who);
+  await assert.rejects(o('start', 2, 2), /nemá přístup/); await assert.rejects(C.pair(q, { token, device: B1 }, now), /neplatí/);
+  assert.equal((await C.pair(q, { token: next.token, device: B1 }, now)).match.id, 2);
+  await C.revoke(q, who); await assert.rejects(C.state(q, B1, now), /nemá přístup/); assert.equal((await C.adminInfo(q)).link, null);
+});
+test('Stadion během živého poločasu ukazuje zápas, i když se program zpozdil', () => {
+  const M = loadModel(); M.matches[0].periods = [{ home: 1, away: 0, shootout: null }, { home: 0, away: 0, shootout: null, live: true }];
+  const X = stadiumMode(M, { day: SO, minute: hm('10:05') }); assert.equal(X.mode, 'match'); assert.equal(X.block.match, 1); assert.equal(X.next.match, 2);
+  assert.equal(stadiumMode(M, { day: SO, minute: hm('20:00') }).mode, 'evening', 'zapomenutý poločas obrazovku nezablokuje');
 });

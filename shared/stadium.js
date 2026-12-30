@@ -2,6 +2,9 @@
 import { blockAt, nextMatchBlock } from './schedule.js';
 /** Režim: before (před prvním zápasem dne), match, ice, evening (po sobotním programu), awards, end. */
 export function stadiumMode(M, now) {
+  // Živý poločas z časomíry má přednost před plánem, nejvýš půl hodiny mimo svůj čas (zapomenutý obrazovku nezablokuje).
+  const L = M.matches.find((m) => m.periods.some((p) => p.live)), lb = L && M.blocks.find((x) => x.match === L.id);
+  if (lb && lb.day === now.day && now.minute >= lb.from - 30 && now.minute < lb.to + 30) return { mode: 'match', block: lb, next: M.blocks.slice(M.blocks.indexOf(lb) + 1).find((x) => x.kind === 'match') || null };
   const b = blockAt(M.blocks, now), next = nextMatchBlock(M.blocks, now), [d1, d2] = M.tournament.days, today = M.blocks.filter((x) => x.day === now.day);
   if (b) { if (b.kind === 'match') return { mode: 'match', block: b, next }; if (b.kind === 'ice') return { mode: 'ice', block: b, next }; return { mode: 'awards', block: b, next: null }; }
   if (now.day < d1 || (today.length && now.minute < today[0].from)) return { mode: 'before', next };

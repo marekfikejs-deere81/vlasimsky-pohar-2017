@@ -31,23 +31,27 @@ export const savePeriod = (q, matchId, no, body, actor) => tx(q, async () => {
   if (![null, 'home', 'away'].includes(so)) bad('Neplatný vítěz nájezdů.');
   if (so && home !== away) bad('Nájezdy se zapisují jen po remíze.');
   await one(q, 'SELECT id FROM block WHERE match_id = $1', [matchId], 'Zápas neexistuje.');
-  const rows = await q('SELECT no, home_goals, away_goals, shootout FROM period WHERE match_id = $1', [matchId]);
-  if (no === 2 && !rows.some((r) => r.no === 1)) bad('Nejdřív zapiš 1. třetinu.', 409);
+  const rows = await q('SELECT no, home_goals, away_goals, shootout, live FROM period WHERE match_id = $1', [matchId]);
+  if (no === 2 && !rows.some((r) => r.no === 1)) bad('Nejdřív zapiš 1. poločas.', 409);
   const prev = rows.find((r) => r.no === no) || null;
   // Druhý telefon mezitím zapsal něco jiného: nepřepsat potichu.
   const known = body?.known === undefined ? undefined : body.known && [body.known.home, body.known.away, body.known.shootout ?? null].join();
   const current = prev && [prev.home_goals, prev.away_goals, prev.shootout].join();
   if (known !== undefined && (known || null) !== (current || null)) bad('Výsledek mezitím změnil někdo jiný. Zkontroluj ho a ulož znovu.', 409);
-  await q(`INSERT INTO period (match_id, no, home_goals, away_goals, shootout) VALUES ($1,$2,$3,$4,$5)
-    ON CONFLICT (match_id, no) DO UPDATE SET home_goals = $3, away_goals = $4, shootout = $5`, [matchId, no, home, away, so]);
+  if (no === 2 && rows.some((r) => r.no === 1 && r.live)) bad('Nejdřív ukonči 1. poločas.', 409);
+  // Oprava skóre rozehraného poločasu ho neukončí, k tomu slouží finish.
+  const live = Boolean(prev?.live && !body.finish);
+  if (live && so) bad('Nájezdy zapiš až po ukončení poločasu.', 409);
+  await q(`INSERT INTO period (match_id, no, home_goals, away_goals, shootout, live) VALUES ($1,$2,$3,$4,$5,$6)
+    ON CONFLICT (match_id, no) DO UPDATE SET home_goals = $3, away_goals = $4, shootout = $5, live = $6`, [matchId, no, home, away, so, live]);
   await log(q, actor, prev ? 'period.change' : 'period.save', prev && { match: matchId, no, home: prev.home_goals, away: prev.away_goals, shootout: prev.shootout }, { match: matchId, no, home, away, shootout: so });
   await bump(q);
   return { ok: true };
 });
 export const deletePeriod = (q, matchId, no, actor) => tx(q, async () => {
   const rows = await q('SELECT no, home_goals, away_goals, shootout FROM period WHERE match_id = $1', [matchId]);
-  const p = rows.find((r) => r.no === no) || bad('Třetina není zapsaná.', 404);
-  if (no === 1 && rows.length === 2) bad('Nejdřív smaž 2. třetinu.', 409);
+  const p = rows.find((r) => r.no === no) || bad('Poločas není zapsaný.', 404);
+  if (no === 1 && rows.length === 2) bad('Nejdřív smaž 2. poločas.', 409);
   await q('DELETE FROM period WHERE match_id = $1 AND no = $2', [matchId, no]);
   await log(q, actor, 'period.delete', { match: matchId, no, home: p.home_goals, away: p.away_goals, shootout: p.shootout }, null);
   await bump(q);
@@ -71,7 +75,7 @@ export const setManualOrder = (q, body, actor) => tx(q, async () => {
 export const setLots = (q, body, actor) => tx(q, async () => {
   const order = Array.isArray(body?.order) ? body.order : bad('Chybí pořadí losu.');
   const raw = await loadRaw(q), results = {};
-  for (const p of raw.periods) (results[p.match_id] ||= []).push({ home: p.home_goals, away: p.away_goals, shootout: p.shootout });
+  for (const p of raw.periods) (results[p.match_id] ||= []).push({ home: p.home_goals, away: p.away_goals, shootout: p.shootout, live: p.live });
   const matches = raw.blocks.filter((b) => b.match_id != null).map((b) => ({ home: b.home_team, away: b.away_team, periods: results[b.match_id] || [] }));
   const { rows } = rank(raw.teams.map((t) => t.id), matches, {});
   const mine = rows.filter((r) => order.includes(r.id));
@@ -217,4 +221,4 @@ export const resetLogo = (q, id, variant, actor) => tx(q, async () => {
   await log(q, actor, 'logo.reset', null, { team: id, variant }); await bump(q);
   return { ok: true };
 });
-export const auditLog = (q) => q(`SELECT id::int AS id, at, actor, action, before, after FROM audit_log ORDER BY id DESC LIMIT 200`);
+export const auditLog = (q) => q(`SELECT id::int AS id, at, actor, action, before, after FROM audit_log ORDER BY id DESC LIMIT 500`);
