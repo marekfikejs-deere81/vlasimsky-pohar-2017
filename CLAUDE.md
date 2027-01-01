@@ -40,7 +40,7 @@ Oběd 170 Kč, objednávky 1. 3. 0:00 – 18. 3. 2027 0:00. Kontakt Marek Fikejs
 - Rozehraný poločas (`live: true`) se do pořadí počítá hned po každém gólu. Bez internetu se zápisy schovají v zařízení a odešlou později, každý jen jednou.
 
 ## Změna počtu osob v ubytování (Marek 30. 12. 2026, pole a kontakty v etapě 3, žádosti s e-maily v etapě 4)
-- Marek v Adminu zadá k týmu e-mail kontaktní osoby a počty hráči / trenéři / rodiče. E-mail je jen v databázi, nikdy na webu ani v repozitáři.
+- Marek v Adminu zadá k týmu e-mail kontaktní osoby a počty hráči / trenéři / rodiče. Kontaktní osoba klubu má jméno, telefon a e-mail a od 1. 1. 2027 se ukazuje na webu v Ubytování (Marek), jen se zaškrtnutým souhlasem. Supervizor je v kartě i v Adminu až poslední. Skutečné kontakty jen v databázi, nikdy v repozitáři.
 - 1) Tým na webu požádá o změnu počtů. 2) E-mail s potvrzovacím odkazem jde jen na kontakt zadaný Markem. 3) Teprve po potvrzení přijde Markovi informace o žádosti (původní a nové počty). 4) Marek prověří kapacitu v hotelu a změnu případně provede v Adminu. 5) Týmu přijde potvrzení s novým počtem hráčů / trenérů / rodičů.
 - Web ukazuje původní počty, dokud Marek změnu neprovede. Nepotvrzená žádost nic nemění.
 - Když Marek žádost zamítne, týmu přijde e-mail, že změna není možná, s jeho krátkým důvodem.

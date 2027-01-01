@@ -117,15 +117,21 @@ test('Posun v databázi: dotaz na obědy, zápis, vrácení zpět', async () => 
   await A.undoSchedule(q, { id: u.id }, who, now);
   M = await model(); assert.deepEqual(M.blocks, base.blocks); assert.deepEqual(M.lunches, base.lunches); assert.equal(await A.undoInfo(q, now), null);
 });
-test('Ubytování: kontaktní e-mail nikdy na web, supervizor jen se souhlasem, do historie jen že se změnil', async () => {
+test('Ubytování: kontaktní osoba i supervizor na web jen se souhlasem, do historie jen že se změnil', async () => {
   const [s] = (await A.adminStays(q)).filter((x) => x.team_id === 2);
-  await A.updateStay(q, 2, { ...s, players: '18', parents: '', contact_email: 'Tajny@Klub.cz', supervisor_name: 'Karel Tajný', supervisor_phone: '777 111 222', supervisor_public: false }, who);
+  await A.updateStay(q, 2, { ...s, players: '18', parents: '', contact_email: 'Tajny@Klub.cz', contact_name: 'Karel Tajný', contact_phone: '777 111 222', contact_public: false, supervisor_name: 'Karel Tajný', supervisor_phone: '777 111 222', supervisor_public: false }, who);
   let M = await model(), st = M.stays.find((x) => x.team === 2);
   assert.deepEqual(st.people, { players: 18, coaches: 4, parents: null }); assert.equal(st.supervisor, null);
   assert.doesNotMatch(JSON.stringify(M), /tajny@klub|Karel Tajn|777 111/i);
   assert.doesNotMatch(JSON.stringify(await A.auditLog(q)), /tajny@klub|Karel Tajn|777 111/i);
   await A.updateStay(q, 2, { ...s, supervisor_public: true }, who);
   assert.equal((await model()).stays.find((x) => x.team === 2).supervisor.name, s.supervisor_name);
+  await A.updateStay(q, 2, { ...s, contact_name: 'Eva Klubová', contact_phone: '777 333 444', contact_email: 'eva@example.com', contact_public: true }, who);
+  const { contact_name, contact_phone, contact_public, ...stary } = (await A.adminStays(q)).find((x) => x.team_id === 2);
+  await A.updateStay(q, 2, stary, who); // starší Admin nová pole neposílá, nesmí je smazat
+  M = await model(); assert.deepEqual(M.stays.find((x) => x.team === 2).contact, { name: 'Eva Klubová', phone: '777 333 444', email: 'eva@example.com' });
+  assert.equal(M.stays.find((x) => x.team === 3).contact, null);
+  await assert.rejects(A.updateStay(q, 2, { ...s, contact_phone: 'abc' }, who), /Telefon/);
   await assert.rejects(A.updateStay(q, 2, { ...s, web: 'javascript:alert(1)' }, who), /https/);
   await assert.rejects(A.updateStay(q, 2, { ...s, players: 'x' }, who), /Hráči/);
 });

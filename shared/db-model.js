@@ -10,10 +10,11 @@ export const QUERIES = {
   periods: 'SELECT match_id, no, home_goals, away_goals, shootout, live FROM period ORDER BY match_id, no',
   lots: 'SELECT team_id, position FROM lot',
   lunches: `SELECT id, to_char(day, 'YYYY-MM-DD') AS day, start_min, end_min, teams FROM lunch_window ORDER BY day, start_min`,
-  // Veřejný dotaz: kontaktní e-mail týmu se nečte vůbec, supervizor jen se souhlasem.
+  // Veřejný dotaz: kontaktní osoba i supervizor jen se souhlasem se zveřejněním.
   stays: `SELECT team_id, name, address, map, web, players, coaches, parents,
             CASE WHEN supervisor_public THEN supervisor_name ELSE '' END AS sname, CASE WHEN supervisor_public THEN supervisor_phone ELSE '' END AS sphone,
-            CASE WHEN supervisor_public THEN supervisor_email ELSE '' END AS semail FROM stay`,
+            CASE WHEN supervisor_public THEN supervisor_email ELSE '' END AS semail, CASE WHEN contact_public THEN contact_name ELSE '' END AS cname,
+            CASE WHEN contact_public THEN contact_phone ELSE '' END AS cphone, CASE WHEN contact_public THEN contact_email ELSE '' END AS cemail FROM stay`,
   lunchSetting: 'SELECT price, menu_sat, menu_sun, opens_at, closes_at FROM lunch_setting WHERE id = 1',
   // Veřejně jen počty porcí, žádné e-maily.
   orders: 'SELECT team_id, sat_players + sat_staff AS sat, sun_players + sun_staff AS sun FROM lunch_order',
@@ -45,7 +46,7 @@ export function modelFromDb(raw, { tournament, streams, teamFiles }) {
     lots: Object.fromEntries(raw.lots.map((l) => [l.team_id, l.position])), manualOrder: T.manual_order,
     tips: raw.tips,
   });
-  for (const s of M.stays) { const r = raw.stays.find((x) => x.team_id === s.team); s.canRequest = raw.contacts.some((c) => c.team_id === s.team); s.supervisor = r.sname ? { name: r.sname, phone: r.sphone, email: r.semail } : null; }
+  for (const s of M.stays) { const r = raw.stays.find((x) => x.team_id === s.team); s.canRequest = raw.contacts.some((c) => c.team_id === s.team); s.contact = r.cname || r.cphone || r.cemail ? { name: r.cname, phone: r.cphone, email: r.cemail } : null; s.supervisor = r.sname ? { name: r.sname, phone: r.sphone, email: r.semail } : null; }
   // Vyměněné logo má adresu serveru, jinak si web nechá svůj soubor s otiskem.
   for (const t of M.teams) t.logoUpload = Object.fromEntries(raw.logos.filter((l) => l.team_id === t.id).map((l) => [l.variant, `/api/logo/${t.id}/${l.variant}?v=${l.version}`]));
   return { ...M, orders: Object.fromEntries(raw.orders.map((o) => [o.team_id, { [d1]: o.sat, [d2]: o.sun }])), staysSample: T.stays_sample, stadium: T.stadium,

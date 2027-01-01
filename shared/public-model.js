@@ -21,7 +21,7 @@ export function buildPublicModel({ tournament, teams, schedule, lunches, streams
     streams, tips, sponsors: [], propozice: null,
     stadium: { before: { qr: 20, sponsors: 8 }, ice: { qr: 15, cross: 15, table: 12, sponsors: 8 } },
     // Ubytování jen hostujících týmů. supervisor doplní až API, a to jen se souhlasem se zveřejněním.
-    stays: teams.filter((t) => stays[t.code]).map((t) => { const { name, address, map, web, people, supervisor } = stays[t.code]; return { team: t.id, name, address, map, web, people, supervisor: stays._ukazka ? supervisor : null }; }),
+    stays: teams.filter((t) => stays[t.code]).map((t) => { const { name, address, map, web, people, supervisor } = stays[t.code]; return { team: t.id, name, address, map, web, people, contact: null, supervisor: stays._ukazka ? supervisor : null }; }),
     staysSample: Boolean(stays._ukazka), // vymyšlené údaje, web je označí jako ukázku
   };
 }

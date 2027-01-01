@@ -414,14 +414,15 @@ const https = (u) => (/^https:\/\//.test(u || '') ? u : '');
 const later = '<span class="later">Doplníme</span>';
 // Celkem jen když jsou známá všechna tři čísla, jinak by součet mátl.
 const total = (p) => { const n = [p?.players, p?.coaches, p?.parents]; return n.every(Number.isInteger) ? n.reduce((a, b) => a + b) : '–'; };
+const person = (p) => (p ? [p.name && `<b>${esc(p.name)}</b>`, p.phone && `<a href="tel:${esc(p.phone.replace(/\s/g, ''))}">${esc(p.phone)}</a>`, p.email && `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`].filter(Boolean).join('<br>') : '');
 function stayCard(s) {
-  const map = https(s.map) || (s.address ? `https://mapy.cz/zakladni?q=${encodeURIComponent(s.address)}` : ''), S = s.supervisor;
+  const map = https(s.map) || (s.address ? `https://mapy.cz/zakladni?q=${encodeURIComponent(s.address)}` : '');
   return `<article class="card stay"><div class="tovname">${logo(team(s.team))}<b>${esc(team(s.team).name)}</b></div>
     <div class="ppl">${[['players', 'hráči'], ['coaches', 'trenéři'], ['parents', 'rodiče']].map(([k, l]) => `<div><b>${s.people?.[k] ?? '–'}</b> <span>${l}</span></div>`).join('')}<div class="sum"><b>${total(s.people)}</b> <span>celkem</span></div></div>
     <dl><dt>Ubytování</dt><dd>${s.name ? `<b>${esc(s.name)}</b>` : later}</dd>
     <dt>Adresa</dt><dd>${s.address ? `<a href="${esc(map)}" target="_blank" rel="noopener">${esc(s.address)}</a>` : later}</dd>
     <dt>Web</dt><dd>${https(s.web) ? `<a href="${esc(s.web)}" target="_blank" rel="noopener">Webové stránky</a>` : later}</dd>
-    <dt>Supervizor týmu</dt><dd>${S?.name ? `<b>${esc(S.name)}</b>${S.phone ? `<br><a href="tel:${esc(S.phone.replace(/\s/g, ''))}">${esc(S.phone)}</a>` : ''}${S.email ? `<br><a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}` : later}</dd></dl>${s.canRequest && stamp(now()) < M.tournament.peopleChangesUntil ? `<p style="margin:10px 0 0"><button type="button" data-people="${s.team}">Požádat o změnu počtu osob</button></p>` : ''}</article>`;
+    <dt>Kontakt klubu</dt><dd>${person(s.contact) || later}</dd><dt>Supervizor týmu</dt><dd>${person(s.supervisor) || later}</dd></dl>${s.canRequest && stamp(now()) < M.tournament.peopleChangesUntil ? `<p style="margin:10px 0 0"><button type="button" data-people="${s.team}">Požádat o změnu počtu osob</button></p>` : ''}</article>`;
 }
 function openPeople(id) {
   const s = M.stays.find((x) => x.team === id), P = s.people || {};
@@ -439,7 +440,7 @@ function openPeople(id) {
   };
   $('pdlg').showModal();
 }
-const pageUbytovani = () => `<h2>Ubytování</h2>${M.staysSample ? '<p class="closed">Ukázkové údaje. Skutečné ubytování a kontakty doplníme.</p>' : ''}<p class="note"><b>Supervizor týmu:</b> hlavní kontakt týmu v organizačních věcech po celou dobu turnaje, člověk blízký klubu HC Rytíři Vlašim.</p>${M.stays.map(stayCard).join('')}`;
+const pageUbytovani = () => `<h2>Ubytování</h2>${M.staysSample ? '<p class="closed">Ukázkové údaje. Skutečné ubytování a kontakty doplníme.</p>' : ''}${M.stays.map(stayCard).join('')}<p class="note"><b>Supervizor týmu:</b> hlavní kontakt týmu v organizačních věcech po celou dobu turnaje, člověk blízký klubu HC Rytíři Vlašim.</p>`;
 
 // ---------- Obědy, Propozice, Pro rodiče ----------
 // Odstupy se počítají z aktuálního rozpisu při každém zobrazení, po přelosování se změní samy.

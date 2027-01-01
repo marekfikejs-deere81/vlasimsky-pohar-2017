@@ -146,7 +146,7 @@ export const updateTeam = (q, id, b, actor) => tx(q, async () => {
   await log(q, actor, 'team.update', { team: id, ...prev }, { team: id, ...v }); await bump(q);
   return { ok: true };
 });
-const STAY = ['name', 'address', 'map', 'web', 'players', 'coaches', 'parents', 'supervisor_name', 'supervisor_phone', 'supervisor_email', 'supervisor_public', 'contact_email'];
+const STAY = ['name', 'address', 'map', 'web', 'players', 'coaches', 'parents', 'supervisor_name', 'supervisor_phone', 'supervisor_email', 'supervisor_public', 'contact_name', 'contact_phone', 'contact_email', 'contact_public'];
 export const adminStays = (q) => q(`SELECT team_id, ${STAY.join(', ')} FROM stay ORDER BY team_id`);
 export const updateStay = (q, id, b, actor) => tx(q, async () => {
   const prev = await one(q, `SELECT ${STAY.join(', ')} FROM stay WHERE team_id = $1`, [id], 'Tento tým ubytování nemá.');
@@ -156,11 +156,14 @@ export const updateStay = (q, id, b, actor) => tx(q, async () => {
     players: n(b?.players, 'Hráči'), coaches: n(b?.coaches, 'Trenéři'), parents: n(b?.parents, 'Rodiče'),
     supervisor_name: text(b?.supervisor_name, 80, 'Supervizor'), supervisor_phone: text(b?.supervisor_phone, 30, 'Telefon'), supervisor_email: email(b?.supervisor_email, 'E-mail supervizora'),
     supervisor_public: b?.supervisor_public === true, contact_email: email(b?.contact_email, 'Kontaktní e-mail'),
+    // Admin otevřený ve starší verzi nová pole neposílá: zůstanou, jak jsou.
+    contact_name: b?.contact_name === undefined ? prev.contact_name : text(b.contact_name, 80, 'Kontaktní osoba'), contact_phone: b?.contact_phone === undefined ? prev.contact_phone : text(b.contact_phone, 30, 'Telefon'),
+    contact_public: b?.contact_public === undefined ? prev.contact_public : b.contact_public === true,
   };
-  if (v.supervisor_phone && !/^[+\d][\d ]{8,}$/.test(v.supervisor_phone)) bad('Telefon: použij jen číslice, mezery a případně + na začátku.');
+  for (const p of [v.supervisor_phone, v.contact_phone]) if (p && !/^[+\d][\d ]{8,}$/.test(p)) bad('Telefon: použij jen číslice, mezery a případně + na začátku.');
   await q(`UPDATE stay SET ${STAY.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE team_id = $1`, [id, ...STAY.map((k) => v[k])]);
   // Do historie jen názvy změněných osobních polí, ne jejich obsah.
-  const PRIVATE = ['supervisor_name', 'supervisor_phone', 'supervisor_email', 'contact_email'];
+  const PRIVATE = ['supervisor_name', 'supervisor_phone', 'supervisor_email', 'contact_name', 'contact_phone', 'contact_email'];
   const ch = STAY.filter((k) => (prev[k] ?? null) !== (v[k] ?? null)), pub = (o) => Object.fromEntries(ch.filter((k) => !PRIVATE.includes(k)).map((k) => [k, o[k]]));
   if (ch.length) { await log(q, actor, 'stay.update', { team: id, ...pub(prev) }, { team: id, ...pub(v), kontakty_zmeneny: ch.some((k) => PRIVATE.includes(k)) }); await bump(q); }
   return { ok: true };
