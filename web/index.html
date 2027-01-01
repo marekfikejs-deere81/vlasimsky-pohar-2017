@@ -420,7 +420,8 @@ function stayCard(s) {
   return `<article class="card stay"><div class="tovname">${logo(team(s.team))}<b>${esc(team(s.team).name)}</b></div>
     <div class="ppl">${[['players', 'hráči'], ['coaches', 'trenéři'], ['parents', 'rodiče']].map(([k, l]) => `<div><b>${s.people?.[k] ?? '–'}</b> <span>${l}</span></div>`).join('')}<div class="sum"><b>${total(s.people)}</b> <span>celkem</span></div></div>
     <dl><dt>Ubytování</dt><dd>${s.name ? `<b>${esc(s.name)}</b>` : later}</dd>
-    <dt>Adresa</dt><dd>${s.address ? `<a href="${esc(map)}" target="_blank" rel="noopener">${esc(s.address)}</a>` : later}</dd>
+    <dt>Adresa</dt><dd>${s.address ? esc(s.address) : later}</dd>
+    <dt>Mapa</dt><dd>${map ? `<a href="${esc(map)}" target="_blank" rel="noopener">Otevřít v mapě</a>` : later}</dd>
     <dt>Web</dt><dd>${https(s.web) ? `<a href="${esc(s.web)}" target="_blank" rel="noopener">Webové stránky</a>` : later}</dd>
     <dt>Kontakt klubu</dt><dd>${person(s.contact) || later}</dd><dt>Supervizor týmu</dt><dd>${person(s.supervisor) || later}</dd></dl>${s.canRequest && stamp(now()) < M.tournament.peopleChangesUntil ? `<p style="margin:10px 0 0"><button type="button" data-people="${s.team}">Požádat o změnu počtu osob</button></p>` : ''}</article>`;
 }
